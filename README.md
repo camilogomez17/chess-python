@@ -14,7 +14,7 @@ python -m unittest
 python main.py --moves f3 e5 g4
 ```
 
-Black should find Qh4#. The custom engine uses negamax, alpha-beta pruning and material values. Scores are in centipawns from the side to move. Equal scores keep the first legal candidate. Expect weak positional play at the default two-ply depth.
+Black should find Qh4#. The custom engine uses negamax and alpha-beta pruning. It scores material, central pawns, minor-piece development and king placement. At the depth limit it can search captures, promotions and check evasions for up to four more plies. This is a shallow heuristic search and can still miss tactics.
 
 ## Continuous screen mode
 
@@ -34,7 +34,7 @@ A visually plausible mistake can still be a legal position. Midgame capture assu
 python main.py --fen 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2'
 ```
 
-The best move is the highest scoring legal move found at the requested depth. Try `--depth 3` for deeper search. Slow searches can miss rapid moves.
+The best move is the highest scoring legal move found at the requested depth. Try `--depth 3` for deeper search. Screen mode runs one background search at a time. A changed observation cancels the previous search. Uncertain squares pause recommendations until the image stabilizes. If this persists, remove highlights and show the starting board again to recalibrate. Fast playback can skip positions. If the tracker misses several moves while determining the turn, it uses the newest valid position and waits for a legal transition.
 
 ## Reading recommendations
 

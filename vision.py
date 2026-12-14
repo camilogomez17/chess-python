@@ -34,7 +34,12 @@ def recognize(templates, current):
         def distance(example):
             return sum(abs(a - b) for a, b in zip(tile, example))
 
-        return min(features, key=lambda label: min(map(distance, features[label])))
+        scores = sorted((min(map(distance, group)), label) for label, group in features.items())
+        best, label = scores[0]
+        # Reject a poor match or near tie instead of guessing a legal-looking piece.
+        if best > 32 * len(tile) or (len(scores) > 1 and scores[1][0] <= best * 1.06):
+            return "?"
+        return label
 
     return "".join(map(nearest, map(signature, current)))
 
@@ -44,7 +49,7 @@ def calibrate(tiles, labels):
     seen = {}
     for index, (label, tile) in enumerate(zip(labels, tiles, strict=True)):
         name = f"{'abcdefgh'[index % 8]}{8 - index // 8}"
-        other, origin = seen.setdefault(tile, (label, name))
+        other, origin = seen.setdefault(signature(tile), (label, name))
         if other != label:
             raise ValueError(
                 f"Calibration failed. {origin} and {name} look identical. "

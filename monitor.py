@@ -6,7 +6,7 @@ from detect import locate
 from vision import calibrate, recognize, samples, starting_occupancy, starting_mismatches
 
 
-def monitor_board(screen, starting, accept, flipped=False):
+def monitor_board(screen, starting, accept, flipped=False, invalidate=None):
     region = templates = previous = status = None
     saved = profile_store.load()
     last_region = None
@@ -67,7 +67,12 @@ def monitor_board(screen, starting, accept, flipped=False):
         time.sleep(0.15)
         current = recognize(templates, samples(screen.grab(region), flipped))
         if current != previous:
+            if invalidate is not None:
+                invalidate()
             previous = current
+        elif "?" in current:
+            unclear = [f"{'abcdefgh'[i % 8]}{8 - i // 8}" for i, p in enumerate(current) if p == "?"]
+            announce("Unclear squares. Waiting for " + ", ".join(unclear[:5]))
         else:
             # The consumer accepts the current position or a legal successor.
             if accept(current):

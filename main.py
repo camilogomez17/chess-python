@@ -1,4 +1,6 @@
 """Local chess training and replay analysis."""
+from concurrent.futures import CancelledError, ThreadPoolExecutor
+from threading import Event, Lock
 import argparse
 import time
 
@@ -21,23 +23,49 @@ def match_move(board, observed):
     return None
 
 
-def search(board, depth, alpha=-float("inf"), beta=float("inf")):
+def evaluate(board):
+    """Centipawns from the perspective of the side to move."""
+    values = (0, 100, 320, 330, 500, 900, 0)
+    total = 0
+    for square, piece in board.piece_map().items():
+        file = chess.square_file(square)
+        rank = chess.square_rank(square if piece.color else chess.square_mirror(square))
+        center = min(file, 7 - file) + min(rank, 7 - rank)
+        value = values[piece.piece_type]
+        if piece.piece_type in (chess.KNIGHT, chess.BISHOP):
+            value += 5 * center + (12 if rank > 0 else 0)
+        elif piece.piece_type == chess.PAWN:
+            value += 4 * rank + (20 if file in (3, 4) and rank >= 3 else 0)
+        elif piece.piece_type == chess.KING and rank == 0 and file in (2, 6):
+            value += 25
+        total += value if piece.color == board.turn else -value
+    return total
+
+
+def search(board, depth, alpha=-float("inf"), beta=float("inf"), stop=None):
     """Negamax with alpha-beta pruning. Scores favor the side to move."""
+    if stop is not None and stop.is_set():
+        raise CancelledError
     if board.is_checkmate():
         return -100000 - depth, None
     if board.is_game_over():
         return 0, None
-    if depth == 0:
-        values = (0, 100, 320, 330, 500, 900, 0)
-        score = sum(values[p.piece_type] * (1 if p.color == board.turn else -1)
-                    for p in board.piece_map().values())
-        return score, None
-
     best, choice = -float("inf"), None
-    for move in board.legal_moves:
+    moves = board.legal_moves
+    if depth <= 0:
+        # Extend captures, promotions and forced check evasions by up to four plies.
+        if depth <= -4:
+            return evaluate(board), None
+        if not board.is_check():
+            best = evaluate(board)
+            if best >= beta:
+                return best, None
+            alpha = max(alpha, best)
+            moves = [m for m in moves if m.promotion or board.is_capture(m)]
+    for move in sorted(moves, key=board.is_capture, reverse=True):
         board.push(move)
         try:
-            score = -search(board, depth - 1, -beta, -alpha)[0]
+            score = -search(board, depth - 1, -beta, -alpha, stop)[0]
         finally:
             board.pop()
         if score > best:
@@ -48,13 +76,45 @@ def search(board, depth, alpha=-float("inf"), beta=float("inf")):
     return best, choice
 
 
-def report(board, depth):
-    _, move = search(board, depth)
+def recommendation(board, depth, stop=None):
+    _, move = search(board, depth, stop=stop)
     if move is None:
-        print("Game over", board.result(), flush=True)
-    else:
-        side = "White" if board.turn else "Black"
-        print(f"{side} best move  {board.san(move)}", flush=True)
+        return f"Game over {board.result()}"
+    side = "White" if board.turn else "Black"
+    return f"{side} best move  {board.san(move)}"
+
+
+def report(board, depth):
+    print(recommendation(board, depth), flush=True)
+
+
+class Analysis:
+    """Only publish a result while its observed position is current."""
+    def __init__(self, pool):
+        self.pool = pool
+        self.lock = Lock()
+        self.stop = Event()
+
+    def cancel(self):
+        with self.lock:
+            self.stop.set()
+
+    def submit(self, board, depth):
+        with self.lock:
+            self.stop.set()
+            self.stop = Event()
+            return self.pool.submit(self.run, board.copy(), depth, self.stop)
+
+    def run(self, board, depth, stop):
+        try:
+            message = recommendation(board, depth, stop)
+        except CancelledError:
+            return
+        except Exception as error:
+            message = f"Analysis failed. {error}"
+        with self.lock:
+            if not stop.is_set():
+                print(message, flush=True)
 
 
 def positions(observed, turn=None):
@@ -74,7 +134,9 @@ def positions(observed, turn=None):
 
 
 class Tracker:
-    def __init__(self, depth, turn=None):
+    def __init__(self, depth, turn=None, analysis=None):
+        self.analysis = analysis
+        self.publish = analysis.submit if analysis else report
         self.depth = depth
         self.turn = turn
         self.starting = layout(chess.Board())
@@ -82,10 +144,18 @@ class Tracker:
         self.pending = []
         self.paused = False
 
+    def invalidate(self):
+        if self.analysis:
+            self.analysis.cancel()
+        self.paused = True
+
     def accept(self, observed):
+        if "?" in observed:
+            self.invalidate()
+            return False
         if self.board is not None and observed == layout(self.board):
             if self.paused:
-                report(self.board, self.depth)
+                self.publish(self.board, self.depth)
                 self.paused = False
             return True
         if observed == self.starting:
@@ -126,7 +196,12 @@ class Tracker:
                     self.pending = []
                     break
             else:
-                return False
+                # A second jump while waiting for a turn must replace stale hypotheses.
+                if not positions(observed):
+                    return False
+                self.pending = []
+                self.turn = None
+                return self.accept(observed)
         else:
             choices = positions(observed, self.turn)
             if not choices:
@@ -138,7 +213,7 @@ class Tracker:
                 return True
             self.board = choices[0]
         self.paused = False
-        report(self.board, self.depth)
+        self.publish(self.board, self.depth)
         return True
 
 
@@ -150,14 +225,21 @@ def watch(flipped, depth, turn):
     from mss.exception import ScreenShotError
     from monitor import monitor_board
 
-    tracker = Tracker(depth, turn)
-    while True:
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        analysis = Analysis(pool)
+        tracker = Tracker(depth, turn, analysis)
         try:
-            with MSS() as screen:
-                monitor_board(screen, tracker.starting, tracker.accept, flipped)
-        except ScreenShotError as error:
-            print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)
-            time.sleep(5)
+            while True:
+                try:
+                    with MSS() as screen:
+                        monitor_board(screen, tracker.starting, tracker.accept, flipped,
+                                      invalidate=tracker.invalidate)
+                except ScreenShotError as error:
+                    tracker.invalidate()
+                    print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)
+                    time.sleep(5)
+        finally:
+            analysis.cancel()
 
 
 if __name__ == "__main__":
