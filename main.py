@@ -60,86 +60,47 @@ def report(board, depth):
         print("White" if board.turn else "Black", board.san(move), value)
 
 
-def find_board():
+def watch(flipped, depth):
     from mss import mss
-    from detect import locate
-
-    print("Show the starting board on the primary display. Scanning in 3 seconds.", flush=True)
-    time.sleep(3)
-    with mss() as screen:
-        monitor = screen.monitors[1]
-        region = locate(screen.grab(monitor), monitor)
-    if region:
-        print("Detected board", region)
-    else:
-        print("Could not identify a single board. Opening manual selection.")
-    return region
-
-
-def watch(region, flipped, depth):
-    from mss import mss
+    from mss.exception import ScreenShotError
+    from monitor import monitor_board
 
     board = chess.Board()
-    with mss() as screen:
-        def capture():
-            return samples(screen.grab(region), flipped)
+    starting = layout(board)
 
-        print("Show the starting position. Calibrating in 3 seconds.", flush=True)
-        time.sleep(3)
-        templates = calibrate(capture(), layout(board))
-        print("Ready. Play one move at a time.", flush=True)
-        previous = None
-        while not board.is_game_over():
-            time.sleep(0.15)
-            observed = recognize(templates, capture())
-            if observed == layout(board):
-                previous = None
-                continue
-            if previous != observed:
-                previous = observed
-                continue
-            move = match_move(board, observed)
-            if move is None:
-                print("No legal match. Restore the last position or restart.")
-                previous = None
-                continue
-            print("Played", board.san(move))
-            board.push(move)
-            report(board, depth)
-            previous = None
+    def accept(observed):
+        if observed == layout(board):
+            return True
+        if observed == starting:
+            board.reset()
+            print("New game.", flush=True)
+            return True
+        move = match_move(board, observed)
+        if move is None:
+            return False
+        print("Played", board.san(move))
+        board.push(move)
+        report(board, depth)
+        return True
+
+    while True:
+        try:
+            with mss() as screen:
+                monitor_board(screen, starting, accept, flipped)
+        except ScreenShotError as error:
+            print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)
+            time.sleep(5)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group(required=False)
-    mode.add_argument("--manual", action="store_true", help="Drag to select the board")
-    mode.add_argument("--moves", nargs="*", help="SAN moves from the start")
-    mode.add_argument("--screen", nargs=3, type=int, metavar=("LEFT", "TOP", "SIZE"))
+    parser.add_argument("--moves", nargs="*", help="SAN moves from the start")
     parser.add_argument("--flipped", action="store_true")
     parser.add_argument("--depth", type=int, choices=range(1, 5), default=2)
     args = parser.parse_args()
     if args.moves is None:
-        if args.screen:
-            left, top, size = args.screen
-            if size < 128:
-                parser.error("Board size must be at least 128 pixels")
-            region = left, top, left + size, top + size
-        else:
-            region = None if args.manual else find_board()
-        if region is None:
-            from selection import select_board
-            try:
-                region = select_board()
-            except ImportError:
-                parser.error("Board selection needs Tkinter. Install Tk or use --screen LEFT TOP SIZE.")
-            if region is None:
-                raise SystemExit
-            x, y, right, _ = region
-            print(f"Reuse this crop with --screen {x} {y} {right - x}")
         try:
-            watch(region, args.flipped, args.depth)
-        except ValueError as error:
-            parser.exit(1, f"{error}\n")
+            watch(args.flipped, args.depth)
         except KeyboardInterrupt:
             pass
     else:
