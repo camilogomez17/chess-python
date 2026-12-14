@@ -1,5 +1,6 @@
 """Polling without windows, input hooks or prompts."""
 import time
+import profile_store
 
 from detect import locate
 from vision import calibrate, recognize, samples, starting_occupancy
@@ -7,6 +8,7 @@ from vision import calibrate, recognize, samples, starting_occupancy
 
 def monitor_board(screen, starting, accept, flipped=False):
     region = templates = previous = status = None
+    saved = profile_store.load()
     last_region = None
     misses = 0
 
@@ -37,14 +39,19 @@ def monitor_board(screen, starting, accept, flipped=False):
                 time.sleep(1)
                 continue
             tiles = samples(screen.grab(candidate), flipped)
-            if not starting_occupancy(tiles):
-                announce(f"Board detected at {candidate}. Waiting for starting position.")
-                time.sleep(1)
-                continue
-            try:
-                learned = calibrate(tiles, starting)
-            except ValueError:
-                announce("Board detected. Waiting for distinguishable pieces.")
+            if starting_occupancy(tiles):
+                try:
+                    learned = calibrate(tiles, starting)
+                except ValueError:
+                    announce("Board detected. Waiting for distinguishable pieces.")
+                    time.sleep(1)
+                    continue
+                profile_store.save(learned)
+                saved = learned
+            elif saved:
+                learned = saved
+            else:
+                announce(f"Board detected at {candidate}. Show a starting board once to learn this theme.")
                 time.sleep(1)
                 continue
             region, templates = candidate, learned

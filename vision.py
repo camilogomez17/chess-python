@@ -16,15 +16,26 @@ def samples(frame, flipped=False):
     return result[::-1] if flipped else result
 
 
+def signature(tile):
+    """Reduce the effect of a piece changing background squares."""
+    if len(tile) != 432:
+        return tile
+    from statistics import median
+    green = tile[1::3]
+    bg = median(green[j] for j in (0, 1, 10, 11, 132, 133, 142, 143))
+    return bytes(128 if abs(v - bg) < 34 else v for v in green)
+
+
 def recognize(templates, current):
+    features = {k: {signature(t) for t in group} for k, group in templates.items()}
     # Compare against both light and dark examples of each piece.
     def nearest(tile):
         def distance(example):
             return sum(abs(a - b) for a, b in zip(tile, example))
 
-        return min(templates, key=lambda label: min(map(distance, templates[label])))
+        return min(features, key=lambda label: min(map(distance, features[label])))
 
-    return "".join(map(nearest, current))
+    return "".join(map(nearest, map(signature, current)))
 
 
 def calibrate(tiles, labels):

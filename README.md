@@ -20,6 +20,18 @@ Black should find Qh4#. The custom engine uses negamax, alpha-beta pruning and m
 
 Allow screen recording for your terminal on macOS, then run `python main.py`. Use `python main.py --flipped` for Black at the bottom. Stop with Ctrl+C.
 
-The program scans the primary display in memory, waiting one second between unsuccessful scans. It never opens a selector or asks for coordinates. Show one unobstructed board. The detector looks for evenly spaced edges and alternating background brightness, including on wood themes. A "Board detected" message means it located the grid. For analysis, show the standard starting position so it can learn the pieces. Starting the monitor midgame does not reconstruct prior moves or castling rights. Disable move highlights and animations. When the terminal reports tracking, play one move at a time.
+The program scans the primary display for one visible board and never opens a selector. Keep the board unobstructed and disable animations and move highlights. Use only for replays or practice where engine help is permitted.
 
-Only the detected area is sampled while tracking. Two matching observations are required before accepting a legal move. If the board stays unreadable for about two seconds, full-display scanning resumes. A new starting position resets the game automatically. A moved or resized midgame board may need to return to the starting position for detection. Low contrast, heavy borders and multiple boards can prevent detection.
+## Join a replay in progress
+
+1. Once per theme, show the standard starting position until the terminal reports recognition. This saves small square samples in `.piece-samples.json` beside the script, excluded from Git. A different theme replaces the saved one.
+2. Open a later position using the same theme. Run `python main.py --turn white` or `python main.py --turn black` to get an immediate suggestion for the side to move. Use `--flipped` independently if Black is at the bottom.
+3. With just `python main.py`, the tracker waits for one legal move if both turns are possible. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game or a large jump during tracking.
+
+Check the printed board against the replay. A visually plausible mistake can still be a legal position. Midgame capture assumes no castling or en passant rights and cannot recover draw history. For an exact position with turn and special rights, copy a full FEN from the replay and run
+
+```sh
+python main.py --fen 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2'
+```
+
+The best move is the highest scoring legal move found at the requested depth. Try `--depth 3` for deeper search. Slow searches can miss rapid moves.

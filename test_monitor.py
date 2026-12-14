@@ -15,6 +15,9 @@ class MonitorTests(unittest.TestCase):
         for name in ("starting_occupancy", "locate", "samples", "calibrate", "recognize", "time.sleep"):
             mock = self.start_patch("monitor." + name)
             setattr(self, name.split(".")[-1], mock)
+        self.load = self.start_patch("monitor.profile_store.load")
+        self.load.return_value = None
+        self.save = self.start_patch("monitor.profile_store.save")
         self.output = self.start_patch("builtins.print")
 
     def test_wait_then_track(self):
@@ -53,3 +56,14 @@ class MonitorTests(unittest.TestCase):
         self.calibrate.assert_not_called()
         self.assertEqual(self.output.call_count, 1)
         self.assertIn("Board detected", self.output.call_args.args[0])
+
+    def test_saved_midgame(self):
+        self.load.return_value = {"K": "example"}
+        self.starting_occupancy.return_value = False
+        self.recognize.return_value = "position"
+        accept = Mock(side_effect=KeyboardInterrupt)
+        with self.assertRaises(KeyboardInterrupt):
+            monitor_board(self.screen, "start", accept)
+        self.save.assert_not_called()
+        self.calibrate.assert_not_called()
+        accept.assert_called_once_with("position")
