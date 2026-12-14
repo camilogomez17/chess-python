@@ -41,3 +41,16 @@ def calibrate(tiles, labels):
             )
         templates.setdefault(label, set()).add(tile)
     return templates
+
+def starting_occupancy(tiles):
+    """Require pieces on the outer ranks before learning piece names."""
+    from statistics import median
+
+    for i, tile in enumerate(tiles):
+        green = tile[1::3]
+        background = median(green[j] for j in (0, 1, 10, 11, 132, 133, 142, 143))
+        contrast = sum(abs(green[12 * r + c] - background) > 38
+                       for r in range(3, 10) for c in range(3, 9))
+        if (contrast >= 9) != (i < 16 or i >= 48):
+            return False
+    return True

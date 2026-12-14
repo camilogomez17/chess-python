@@ -23,3 +23,15 @@ class VisionTests(unittest.TestCase):
     def test_ambiguous(self):
         with self.assertRaisesRegex(ValueError, "a8 and b8"):
             calibrate([b"x", b"x"], ".P")
+
+    def test_middle_piece_blocks_starting_calibration(self):
+        from vision import starting_occupancy
+        empty = bytes([130] * 432)
+        piece = bytearray(empty)
+        for r in range(3, 10):
+            for c in range(3, 9):
+                piece[(r * 12 + c) * 3 + 1] = 0
+        tiles = [bytes(piece)] * 16 + [empty] * 32 + [bytes(piece)] * 16
+        self.assertTrue(starting_occupancy(tiles))
+        tiles[24] = bytes(piece)
+        self.assertFalse(starting_occupancy(tiles))

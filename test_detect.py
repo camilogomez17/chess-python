@@ -36,3 +36,24 @@ class DetectionTests(unittest.TestCase):
     def test_fallback(self):
         self.assertIsNone(screen([]))
         self.assertIsNone(screen([(30, 40, 256), (500, 200, 320)]))
+
+    def test_wood_midgame(self):
+        width, height = 2048, 1331
+        data = bytearray([45]) * (width * height)
+        for j in range(924):
+            row, y = divmod(j * 8, 924)
+            for i in range(924):
+                col, x = divmod(i * 8, 924)
+                value = (190 if (row + col) % 2 == 0 else 100) + (i * 7 + j) % 19
+                if (row, col) in ((1, 6), (7, 0)) and min(x, y, 924-x, 924-y) < 45:
+                    value = 80
+                if (row + col) % 3 == 0 and (x-462)**2 + (y-462)**2 < 300**2:
+                    value = 5 if row < 4 else 250
+                data[(278 + j)*width + 76 + i] = value
+        rgb = bytearray(len(data)*3)
+        rgb[1::3] = data
+        frame = SimpleNamespace(width=width, height=height, rgb=rgb)
+        region = locate(frame, dict(width=width, height=height, left=0, top=0))
+        self.assertIsNotNone(region)
+        for actual, expected in zip(region, (76, 278, 1000, 1202)):
+            self.assertAlmostEqual(actual, expected, delta=2)

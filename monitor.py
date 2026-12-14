@@ -2,7 +2,7 @@
 import time
 
 from detect import locate
-from vision import calibrate, recognize, samples
+from vision import calibrate, recognize, samples, starting_occupancy
 
 
 def monitor_board(screen, starting, accept, flipped=False):
@@ -18,7 +18,7 @@ def monitor_board(screen, starting, accept, flipped=False):
 
     while True:
         if region is None:
-            announce("Looking for one visible starting board on the primary display…")
+
             if last_region is not None:
                 # Resume a temporarily obscured game without relearning its pieces.
                 first = recognize(templates, samples(screen.grab(last_region), flipped))
@@ -33,12 +33,18 @@ def monitor_board(screen, starting, accept, flipped=False):
             monitor = screen.monitors[1]
             candidate = locate(screen.grab(monitor), monitor)
             if candidate is None:
+                announce("Scanning primary display for one chessboard…")
                 time.sleep(1)
                 continue
             tiles = samples(screen.grab(candidate), flipped)
+            if not starting_occupancy(tiles):
+                announce(f"Board detected at {candidate}. Waiting for starting position.")
+                time.sleep(1)
+                continue
             try:
                 learned = calibrate(tiles, starting)
             except ValueError:
+                announce("Board detected. Waiting for distinguishable pieces.")
                 time.sleep(1)
                 continue
             region, templates = candidate, learned
