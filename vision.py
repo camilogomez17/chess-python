@@ -1,19 +1,38 @@
 """Learn square appearances from a standard starting position."""
 
 
+def sample_square(frame, index, flipped=False, dx=0, dy=0):
+    row, col = divmod(63 - index if flipped else index, 8)
+    pixels = []
+    for y in range(2, 14):
+        for x in range(2, 14):
+            point = (int((col + x / 16) * frame.width / 8) + dx,
+                     int((row + y / 16) * frame.height / 8) + dy)
+            pixels.extend(frame.pixel(*point))
+    return bytes(pixels)
+
+
 def samples(frame, flipped=False):
-    # Sample the inner 75% to avoid coordinates and borders.
-    result = []
-    for row in range(8):
-        for col in range(8):
-            pixels = []
-            for y in range(2, 14):
-                for x in range(2, 14):
-                    point = (int((col + x / 16) * frame.width / 8),
-                             int((row + y / 16) * frame.height / 8))
-                    pixels.extend(frame.pixel(*point))
-            result.append(bytes(pixels))
-    return result[::-1] if flipped else result
+    return [sample_square(frame, i, flipped) for i in range(64)]
+
+
+def retry_unclear(frame, flipped, templates, observed):
+    """Sample nearby alignments only for isolated uncertain squares."""
+    if not 1 <= observed.count("?") <= 3:
+        return observed
+    result = list(observed)
+    step = max(1, round(min(frame.width, frame.height) / 512))
+    for i, label in enumerate(observed):
+        if label != "?":
+            continue
+        variants = [sample_square(frame, i, flipped, x, y)
+                    for x in (-step, 0, step) for y in (-step, 0, step) if x or y]
+        votes = recognize(templates, variants)
+        for piece in set(votes) - {"?"}:
+            if votes.count(piece) >= 5:
+                result[i] = piece
+                break
+    return "".join(result)
 
 
 def signature(tile):
