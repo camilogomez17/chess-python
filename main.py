@@ -49,13 +49,12 @@ def search(board, depth, alpha=-float("inf"), beta=float("inf")):
 
 
 def report(board, depth):
-    score, move = search(board, depth)
-    print(board.fen())
+    _, move = search(board, depth)
     if move is None:
-        print("Result", board.result())
+        print("Game over", board.result(), flush=True)
     else:
-        value = "forced win" if score > 90000 else "forced loss" if score < -90000 else f"{score:+} cp"
-        print("White" if board.turn else "Black", "best move", board.san(move), move.uci(), value, flush=True)
+        side = "White" if board.turn else "Black"
+        print(f"{side} best move  {board.san(move)}", flush=True)
 
 
 def positions(observed, turn=None):
@@ -81,9 +80,13 @@ class Tracker:
         self.starting = layout(chess.Board())
         self.board = None
         self.pending = []
+        self.paused = False
 
     def accept(self, observed):
         if self.board is not None and observed == layout(self.board):
+            if self.paused:
+                report(self.board, self.depth)
+                self.paused = False
             return True
         if observed == self.starting:
             self.board = chess.Board()
@@ -94,12 +97,24 @@ class Tracker:
             if move is not None:
                 print("Played", self.board.san(move))
                 self.board.push(move)
-            elif not self.board.move_stack and layout(self.board) == self.starting:
-                # A replay may jump directly from calibration to a later position.
-                self.board = None
-                return self.accept(observed)
             else:
-                return False
+                # Rewinding a replay preserves rights and the side to move.
+                earlier = self.board.copy()
+                while earlier.move_stack:
+                    earlier.pop()
+                    if layout(earlier) == observed:
+                        self.board = earlier
+                        break
+                else:
+                    if not positions(observed):
+                        if not self.paused:
+                            print("Recommendation paused. Waiting for a valid board.", flush=True)
+                        self.paused = True
+                        return False
+                    if layout(self.board) != self.starting:
+                        self.turn = None  # Initial turn is stale after a jump.
+                    self.board = None
+                    return self.accept(observed)
         elif self.pending:
             if observed == layout(self.pending[0]):
                 return True
@@ -117,12 +132,12 @@ class Tracker:
             if not choices:
                 return False
             print("Midgame estimate. Assuming no castling or en passant rights.", flush=True)
-            print(choices[0], flush=True)
             if len(choices) > 1:
                 self.pending = choices
                 print("Waiting for one legal move to determine the turn.", flush=True)
                 return True
             self.board = choices[0]
+        self.paused = False
         report(self.board, self.depth)
         return True
 
