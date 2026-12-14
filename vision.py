@@ -21,9 +21,10 @@ def signature(tile):
     if len(tile) != 432:
         return tile
     from statistics import median
-    green = tile[1::3]
-    bg = median(green[j] for j in (0, 1, 10, 11, 132, 133, 142, 143))
-    return bytes(128 if abs(v - bg) < 34 else v for v in green)
+    corners = (0, 1, 10, 11, 132, 133, 142, 143)
+    bg = [median(tile[3*j + channel] for j in corners) for channel in range(3)]
+    return bytes(tile[i + 1] if any(abs(tile[i+k] - bg[k]) >= 34 for k in range(3))
+                 else 128 for i in range(0, len(tile), 3))
 
 
 def recognize(templates, current):
@@ -53,15 +54,25 @@ def calibrate(tiles, labels):
         templates.setdefault(label, set()).add(tile)
     return templates
 
-def starting_occupancy(tiles):
-    """Require pieces on the outer ranks before learning piece names."""
+
+def starting_mismatches(tiles):
+    """Compare all color channels so pale pieces stand out on pale wood."""
     from statistics import median
 
+    mismatches = []
     for i, tile in enumerate(tiles):
-        green = tile[1::3]
-        background = median(green[j] for j in (0, 1, 10, 11, 132, 133, 142, 143))
-        contrast = sum(abs(green[12 * r + c] - background) > 38
-                       for r in range(3, 10) for c in range(3, 9))
-        if (contrast >= 9) != (i < 16 or i >= 48):
-            return False
-    return True
+        corners = (0, 1, 10, 11, 132, 133, 142, 143)
+        bg = [median(tile[3*j + channel] for j in corners) for channel in range(3)]
+        occupied = 0
+        for row in range(3, 10):
+            for col in range(3, 9):
+                offset = 3 * (12 * row + col)
+                if any(abs(tile[offset + k] - bg[k]) > 38 for k in range(3)):
+                    occupied += 1
+        if (occupied >= 9) != (i < 16 or i >= 48):
+            mismatches.append(f"{'abcdefgh'[i % 8]}{8 - i // 8}")
+    return mismatches
+
+
+def starting_occupancy(tiles):
+    return not starting_mismatches(tiles)

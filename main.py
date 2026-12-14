@@ -128,14 +128,17 @@ class Tracker:
 
 
 def watch(flipped, depth, turn):
-    from mss import mss
+    try:
+        from mss import MSS
+    except ImportError:  # Older 10.x releases expose only the factory.
+        from mss import mss as MSS
     from mss.exception import ScreenShotError
     from monitor import monitor_board
 
     tracker = Tracker(depth, turn)
     while True:
         try:
-            with mss() as screen:
+            with MSS() as screen:
                 monitor_board(screen, tracker.starting, tracker.accept, flipped)
         except ScreenShotError as error:
             print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)

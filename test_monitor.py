@@ -12,7 +12,7 @@ class MonitorTests(unittest.TestCase):
 
     def setUp(self):
         self.screen = Mock(monitors=[None, "display"])
-        for name in ("starting_occupancy", "locate", "samples", "calibrate", "recognize", "time.sleep"):
+        for name in ("starting_mismatches", "starting_occupancy", "locate", "samples", "calibrate", "recognize", "time.sleep"):
             mock = self.start_patch("monitor." + name)
             setattr(self, name.split(".")[-1], mock)
         self.load = self.start_patch("monitor.profile_store.load")
@@ -27,7 +27,7 @@ class MonitorTests(unittest.TestCase):
         accept = Mock(side_effect=KeyboardInterrupt)
         with self.assertRaises(KeyboardInterrupt):
             monitor_board(self.screen, "start", accept)
-        self.assertEqual(self.output.call_count, 3)
+        self.assertEqual(self.output.call_count, 4)
         self.assertEqual(self.sleep.call_count, 5)
         accept.assert_called_once_with("start")
 
@@ -39,7 +39,7 @@ class MonitorTests(unittest.TestCase):
             monitor_board(self.screen, "start", accept)
         self.assertEqual(self.locate.call_count, 1)
         self.assertEqual(self.calibrate.call_count, 1)
-        self.assertEqual(self.output.call_count, 1)
+        self.assertEqual(self.output.call_count, 2)
 
     def test_rescan_after_loss(self):
         self.locate.side_effect = ["board", None, KeyboardInterrupt]

@@ -35,3 +35,12 @@ class VisionTests(unittest.TestCase):
         self.assertTrue(starting_occupancy(tiles))
         tiles[24] = bytes(piece)
         self.assertFalse(starting_occupancy(tiles))
+
+    def test_pale_wood(self):
+        from vision import starting_mismatches
+        wood = bytes([235, 225, 164]) * 144
+        white = wood[:144] + bytes([250, 250, 250]) * 48 + wood[288:]
+        tiles = [white] * 16 + [wood] * 32 + [white] * 16
+        self.assertEqual(starting_mismatches(tiles), [])
+        tiles[36] = white
+        self.assertEqual(starting_mismatches(tiles), ["e4"])

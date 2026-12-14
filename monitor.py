@@ -3,7 +3,7 @@ import time
 import profile_store
 
 from detect import locate
-from vision import calibrate, recognize, samples, starting_occupancy
+from vision import calibrate, recognize, samples, starting_occupancy, starting_mismatches
 
 
 def monitor_board(screen, starting, accept, flipped=False):
@@ -48,10 +48,15 @@ def monitor_board(screen, starting, accept, flipped=False):
                     continue
                 profile_store.save(learned)
                 saved = learned
+                announce("Starting board learned. You can now open a replay with this theme.")
             elif saved:
                 learned = saved
             else:
-                announce(f"Board detected at {candidate}. Show a starting board once to learn this theme.")
+                squares = starting_mismatches(tiles)
+                detail = ", ".join(squares[:6])
+                announce(f"Board detected. No saved calibration. Open the standard starting "
+                         f"position in an analysis tab with this theme. "
+                         f"{len(squares)} squares differ, including {detail}.")
                 time.sleep(1)
                 continue
             region, templates = candidate, learned
