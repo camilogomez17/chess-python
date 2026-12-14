@@ -7,7 +7,7 @@ class EngineTests(unittest.TestCase):
     def test_tracking(self):
         board = chess.Board()
         self.assertTrue(layout(board).startswith("rnbqkbnr"))
-        for san in "e4 e5 Nf3 Nc6 Bc4 Nf6 O-O".split():
+        for san in ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "O-O"]:
             after = board.copy()
             expected = after.push_san(san)
             self.assertEqual(match_move(board, layout(after)), expected)
