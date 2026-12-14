@@ -20,7 +20,9 @@ Black should find Qh4#. The custom engine uses negamax, alpha-beta pruning and m
 
 On macOS allow screen recording for your terminal in Privacy & Security. Open a flat, unobstructed board at the standard starting position. Disable highlights, animations and move hints. Keep the terminal outside the board.
 
-Put the board on your primary display and run `python main.py`. Drag from the top left to the bottom right of the playing area. Align the cyan grid with all 64 squares and release. Press Escape to cancel. This picker requires Tkinter. Use `python main.py --flipped` if Black is at the bottom.
+Put the board on your primary display and run `python main.py`. After three seconds the program scans the primary display in memory for a single flat, two-color checkerboard. It estimates the square size from the empty middle ranks and converts capture pixels to screen coordinates. Keep the board still through calibration. Only the selected region is monitored afterward. Restart if you move or resize the board. Textured boards, grid lines or multiple boards may require manual selection.
+
+If detection fails, the selector opens automatically. Use `python main.py --manual` to skip the full-display scan or correct a bad crop. Drag from the top left to the bottom right of the playing area. Align the cyan grid with all 64 squares and release. Press Escape to cancel. This picker requires Tkinter. Use `python main.py --flipped` if Black is at the bottom.
 
 For repeat sessions or systems without Tkinter, use `python main.py --screen LEFT TOP SIZE` with your own coordinates.
 

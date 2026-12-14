@@ -37,7 +37,7 @@ def calibrate(tiles, labels):
             raise ValueError(
                 f"Calibration failed. {origin} and {name} look identical. "
                 "Check screen recording permission and show the full starting "
-                "position. Run python main.py to select just the 64 squares."
+                "position. Run python main.py --manual to select just the 64 squares."
             )
         templates.setdefault(label, set()).add(tile)
     return templates
