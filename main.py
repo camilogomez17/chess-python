@@ -133,6 +133,22 @@ def positions(observed, turn=None):
     return options
 
 
+def opening_position(observed, turn=None):
+    """Estimate the shortest matching standard opening, respecting an explicit turn."""
+    board = chess.Board()
+    for first in board.legal_moves:
+        board.push(first)
+        if turn != chess.WHITE and layout(board) == observed:
+            return board
+        if turn != chess.BLACK:
+            reply = match_move(board, observed)
+            if reply is not None:
+                board.push(reply)
+                return board
+        board.pop()
+    return None
+
+
 class Tracker:
     def __init__(self, depth, turn=None, analysis=None):
         self.analysis = analysis
@@ -206,6 +222,13 @@ class Tracker:
             choices = positions(observed, self.turn)
             if not choices:
                 return False
+            opening = opening_position(observed, self.turn)
+            if opening is not None:
+                self.board = opening
+                self.paused = False
+                print("Assuming opening", chess.Board().variation_san(opening.move_stack), flush=True)
+                self.publish(opening, self.depth)
+                return True
             print("Midgame estimate. Assuming no castling or en passant rights.", flush=True)
             if len(choices) > 1:
                 self.pending = choices

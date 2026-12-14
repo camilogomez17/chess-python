@@ -26,7 +26,7 @@ The program scans the primary display for one visible board and never opens a se
 
 1. Once per theme, show the standard starting position until the terminal reports recognition. This saves small square samples in `.piece-samples.json` beside the script, excluded from Git. A different theme replaces the saved one.
 2. Open a later position using the same theme. Run `python main.py --turn white` or `python main.py --turn black` to get an immediate suggestion for the side to move. Use `--flipped` independently if Black is at the bottom.
-3. With just `python main.py`, the tracker waits for one legal move if both turns are possible. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game.
+3. When joining after one or two half-moves, the tracker assumes the shortest matching standard opening and prints it. Repeated positions later in the game can look identical. An explicit `--turn` takes precedence. Otherwise the tracker waits for one legal move if both turns are possible. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game.
 
 A visually plausible mistake can still be a legal position. Midgame capture assumes no castling or en passant rights and cannot recover draw history. For an exact position with turn and special rights, copy a full FEN from the replay and run
 
