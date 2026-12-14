@@ -29,8 +29,15 @@ def recognize(templates, current):
 
 def calibrate(tiles, labels):
     templates = {}
-    for label, tile in zip(labels, tiles, strict=True):
+    seen = {}
+    for index, (label, tile) in enumerate(zip(labels, tiles, strict=True)):
+        name = f"{'abcdefgh'[index % 8]}{8 - index // 8}"
+        other, origin = seen.setdefault(tile, (label, name))
+        if other != label:
+            raise ValueError(
+                f"Calibration failed. {origin} and {name} look identical. "
+                "Check screen recording permission and show the full starting "
+                "position. Run python main.py to select just the 64 squares."
+            )
         templates.setdefault(label, set()).add(tile)
-    if recognize(templates, tiles) != labels:
-        raise ValueError("Ambiguous starting board. Check crop and orientation.")
     return templates

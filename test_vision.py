@@ -1,4 +1,5 @@
 import unittest
+from selection import square
 from vision import calibrate, recognize, samples
 
 
@@ -21,5 +22,10 @@ class VisionTests(unittest.TestCase):
         self.assertEqual(recognize(templates, [bytes([245]), bytes([4])]), "P.")
 
     def test_ambiguous(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "a8 and b8"):
             calibrate([b"x", b"x"], ".P")
+
+    def test_selection(self):
+        self.assertEqual(square((10, 20), (650, 662)), (10, 20, 650, 660))
+        with self.assertRaises(ValueError):
+            square((100, 100), (50, 50))

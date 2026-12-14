@@ -20,11 +20,11 @@ Black should find Qh4#. The custom engine uses negamax, alpha-beta pruning and m
 
 On macOS allow screen recording for your terminal in Privacy & Security. Open a flat, unobstructed board at the standard starting position. Disable highlights, animations and move hints. Keep the terminal outside the board.
 
-```sh
-python main.py --screen 100 200 640
-```
+Put the board on your primary display and run `python main.py`. Drag from the top left to the bottom right of the playing area. Align the cyan grid with all 64 squares and release. Press Escape to cancel. This picker requires Tkinter. Use `python main.py --flipped` if Black is at the bottom.
 
-Replace the example numbers with the left edge, top edge and side length of the 8×8 playing area in screen coordinates. Exclude labels outside the board. Add `--flipped` for Black at the bottom. Keep the board still during the three-second countdown.
+For repeat sessions or systems without Tkinter, use `python main.py --screen LEFT TOP SIZE` with your own coordinates.
+
+Replace LEFT TOP SIZE with the left edge, top edge and side length of the 8×8 playing area in screen coordinates. Exclude labels outside the board. Add `--flipped` for Black at the bottom. Keep the board still during the three-second countdown.
 
 Wait for Ready, play e4 and check that the terminal reports e4 before moving again. Press Ctrl+C to stop. Increase search with `--depth 3` at the cost of slower capture.
 

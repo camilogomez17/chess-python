@@ -95,18 +95,32 @@ def watch(region, flipped, depth):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    mode = parser.add_mutually_exclusive_group(required=True)
+    mode = parser.add_mutually_exclusive_group(required=False)
     mode.add_argument("--moves", nargs="*", help="SAN moves from the start")
     mode.add_argument("--screen", nargs=3, type=int, metavar=("LEFT", "TOP", "SIZE"))
     parser.add_argument("--flipped", action="store_true")
     parser.add_argument("--depth", type=int, choices=range(1, 5), default=2)
     args = parser.parse_args()
-    if args.screen:
-        left, top, size = args.screen
-        if size < 128:
-            parser.error("Board size must be at least 128 pixels")
+    if args.moves is None:
+        if args.screen:
+            left, top, size = args.screen
+            if size < 128:
+                parser.error("Board size must be at least 128 pixels")
+            region = left, top, left + size, top + size
+        else:
+            from selection import select_board
+            try:
+                region = select_board()
+            except ImportError:
+                parser.error("Board selection needs Tkinter. Install Tk or use --screen LEFT TOP SIZE.")
+            if region is None:
+                raise SystemExit
+            x, y, right, _ = region
+            print(f"Reuse this crop with --screen {x} {y} {right - x}")
         try:
-            watch((left, top, left + size, top + size), args.flipped, args.depth)
+            watch(region, args.flipped, args.depth)
+        except ValueError as error:
+            parser.exit(1, f"{error}\n")
         except KeyboardInterrupt:
             pass
     else:
