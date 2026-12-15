@@ -1,10 +1,12 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
 import chess
+
 from main import Tracker, layout, positions, search
 from profile_store import load, save
-from tempfile import TemporaryDirectory
-from pathlib import Path
 from vision import recognize
 
 
@@ -51,7 +53,10 @@ class MidgameTests(unittest.TestCase):
         self.assertTrue(choices[0].is_checkmate())
 
     def test_profile_round_trip(self):
-        with TemporaryDirectory() as tmp, patch("profile_store.FILE", Path(tmp) / "tiles"):
+        with (
+            TemporaryDirectory() as tmp,
+            patch("profile_store.FILE", Path(tmp) / "tiles"),
+        ):
             self.assertIsNone(load())
             learned = {key: {bytes([i]) * 432} for i, key in enumerate(".KQRBNPkqrbnp")}
             save(learned)
@@ -60,5 +65,6 @@ class MidgameTests(unittest.TestCase):
     def test_change_square_color(self):
         def tile(bg, piece):
             return bytes([bg] * 144 + [piece] * 144 + [bg] * 144)
+
         samples = {"K": {tile(190, 255)}, "k": {tile(110, 0)}, ".": {tile(110, 110)}}
         self.assertEqual(recognize(samples, [tile(110, 255), tile(190, 0)]), "Kk")

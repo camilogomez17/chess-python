@@ -1,4 +1,5 @@
 """Polling without windows, input hooks or prompts."""
+
 import time
 
 import profile_store
@@ -13,7 +14,9 @@ from vision import (
 )
 
 
-def monitor_board(screen, starting, accept, flipped=False, invalidate=None, resolve=None):
+def monitor_board(
+    screen, starting, accept, flipped=False, invalidate=None, resolve=None
+):
     region = templates = previous = status = None
     saved = profile_store.load()
     last_region = None
@@ -28,12 +31,13 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None, reso
 
     while True:
         if region is None:
-
             if last_region is not None:
                 # Resume a temporarily obscured game without relearning its pieces.
                 first = recognize(templates, samples(screen.grab(last_region), flipped))
                 time.sleep(0.15)
-                second = recognize(templates, samples(screen.grab(last_region), flipped))
+                second = recognize(
+                    templates, samples(screen.grab(last_region), flipped)
+                )
                 if first == second and resolve is not None:
                     second = first = resolve(second)
                 if first == second and "?" not in second and accept(second):
@@ -49,9 +53,14 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None, reso
                 time.sleep(1)
                 continue
             # Tiny coordinate changes can come from rounding a scaled display.
-            same_crop = (waiting and last_region is not None and
-                         all(abs(a - b) <= 2 for a, b in zip(candidate, last_region)))
-            if same_crop and not starting_occupancy(samples(screen.grab(candidate), flipped)):
+            same_crop = (
+                waiting
+                and last_region is not None
+                and all(abs(a - b) <= 2 for a, b in zip(candidate, last_region))
+            )
+            if same_crop and not starting_occupancy(
+                samples(screen.grab(candidate), flipped)
+            ):
                 region = candidate
                 previous = None
                 misses = 0
@@ -67,15 +76,19 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None, reso
                     continue
                 profile_store.save(learned)
                 saved = learned
-                announce("Starting board learned. You can now open a replay with this theme.")
+                announce(
+                    "Starting board learned. You can now open a replay with this theme."
+                )
             elif saved:
                 learned = saved
             else:
                 squares = starting_mismatches(tiles)
                 detail = ", ".join(squares[:6])
-                announce(f"Board detected. No saved calibration. Open the standard starting "
-                         f"position in an analysis tab with this theme. "
-                         f"{len(squares)} squares differ, including {detail}.")
+                announce(
+                    f"Board detected. No saved calibration. Open the standard starting "
+                    f"position in an analysis tab with this theme. "
+                    f"{len(squares)} squares differ, including {detail}."
+                )
                 time.sleep(1)
                 continue
             region, templates = candidate, learned
@@ -95,9 +108,17 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None, reso
                 invalidate()
             previous = current
         elif "?" in current:
-            unclear = [f"{'abcdefgh'[i % 8]}{8 - i // 8}" for i, p in enumerate(current) if p == "?"]
+            unclear = [
+                f"{'abcdefgh'[i % 8]}{8 - i // 8}"
+                for i, p in enumerate(current)
+                if p == "?"
+            ]
             waiting = True
-            announce("Unclear squares. Retrying " + ", ".join(unclear[:5]) + ". If persistent, show the starting position at the same zoom.")
+            announce(
+                "Unclear squares. Retrying "
+                + ", ".join(unclear[:5])
+                + ". If persistent, show the starting position at the same zoom."
+            )
         else:
             # The consumer accepts the current position or a legal successor.
             if accept(current):

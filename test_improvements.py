@@ -51,7 +51,11 @@ class Improvements(unittest.TestCase):
                 return "obsolete"
             return "current"
 
-        with redirect_stdout(output), patch("main.recommendation", slow), ThreadPoolExecutor(1) as pool:
+        with (
+            redirect_stdout(output),
+            patch("main.recommendation", slow),
+            ThreadPoolExecutor(1) as pool,
+        ):
             worker = Analysis(pool)
             board = chess.Board()
             first = worker.submit(board, 2)

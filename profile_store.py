@@ -1,4 +1,5 @@
 """Store sampled squares locally, never the desktop or full capture."""
+
 import json
 from pathlib import Path
 
@@ -19,7 +20,9 @@ def load():
         if not isinstance(data, dict) or set(data) != set(".KQRBNPkqrbnp"):
             return None
         samples = {k: {bytes.fromhex(t) for t in group} for k, group in data.items()}
-        if all(group and all(len(t) == 432 for t in group) for group in samples.values()):
+        if all(
+            group and all(len(t) == 432 for t in group) for group in samples.values()
+        ):
             return samples
     except (OSError, ValueError, TypeError):
         pass

@@ -12,7 +12,15 @@ class MonitorTests(unittest.TestCase):
 
     def setUp(self):
         self.screen = Mock(monitors=[None, "display"])
-        for name in ("starting_mismatches", "starting_occupancy", "locate", "samples", "calibrate", "recognize", "time.sleep"):
+        for name in (
+            "starting_mismatches",
+            "starting_occupancy",
+            "locate",
+            "samples",
+            "calibrate",
+            "recognize",
+            "time.sleep",
+        ):
             mock = self.start_patch("monitor." + name)
             setattr(self, name.split(".")[-1], mock)
         self.load = self.start_patch("monitor.profile_store.load")

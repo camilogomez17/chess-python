@@ -1,4 +1,5 @@
 """Find repeated grid edges and verify alternating backgrounds."""
+
 from statistics import median
 
 
@@ -29,7 +30,7 @@ def axes(lines, length):
 def locate(frame, monitor):
     width, height = frame.width, frame.height
     green = frame.rgb[1::3]
-    rows = (green[y * width:(y + 1) * width] for y in range(0, height, 8))
+    rows = (green[y * width : (y + 1) * width] for y in range(0, height, 8))
     cols = (green[x::width] for x in range(0, width, 8))
     xs = list(axes(rows, width))
     if not xs:
@@ -48,15 +49,25 @@ def locate(frame, monitor):
                     x = left + round(c * size / 8)
                     y = top + round(r * size / 8)
                     offsets = (inset, round(size / 8) - inset - 1)
-                    groups[(r + c) % 2].append(median(
-                        green[(y + j) * width + x + i] for i in offsets for j in offsets))
+                    groups[(r + c) % 2].append(
+                        median(
+                            green[(y + j) * width + x + i]
+                            for i in offsets
+                            for j in offsets
+                        )
+                    )
             dark, light = sorted(groups, key=median)
             lo, hi = median(dark), median(light)
-            if any(sum(abs(v - center) <= 35 for v in group) < 30
-                   for group, center in ((dark, lo), (light, hi))):
+            if any(
+                sum(abs(v - center) <= 35 for v in group) < 30
+                for group, center in ((dark, lo), (light, hi))
+            ):
                 continue
             mid = (lo + hi) / 2
-            if sum(v < mid - 7 for v in dark) < 27 or sum(v > mid + 7 for v in light) < 27:
+            if (
+                sum(v < mid - 7 for v in dark) < 27
+                or sum(v > mid + 7 for v in light) < 27
+            ):
                 continue
             sx, sy = monitor["width"] / width, monitor["height"] / height
             x = monitor["left"] + round(left * sx)
@@ -67,6 +78,8 @@ def locate(frame, monitor):
         return None
     _, best = max(matches)
     tolerance = (best[2] - best[0]) / 6
-    if any(any(abs(a - b) > tolerance for a, b in zip(best, box)) for _, box in matches):
+    if any(
+        any(abs(a - b) > tolerance for a, b in zip(best, box)) for _, box in matches
+    ):
         return None
     return best

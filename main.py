@@ -1,4 +1,5 @@
 """Local chess training and replay analysis."""
+
 import argparse
 import time
 from concurrent.futures import CancelledError, ThreadPoolExecutor
@@ -8,8 +9,7 @@ import chess
 
 
 def layout(board):
-    return "".join(str(board.piece_at(i) or ".")
-                   for i in chess.SQUARES_180)
+    return "".join(str(board.piece_at(i) or ".") for i in chess.SQUARES_180)
 
 
 def match_move(board, observed):
@@ -90,6 +90,7 @@ def report(board, depth):
 
 class Analysis:
     """Only publish a result while its observed position is current."""
+
     def __init__(self, pool):
         self.pool = pool
         self.lock = Lock()
@@ -162,7 +163,11 @@ class Tracker:
 
     def resolve(self, observed):
         """Complete a partial frame only if one reachable layout fits all known squares."""
-        if self.board is None or len(observed) != 64 or not 1 <= observed.count("?") <= 2:
+        if (
+            self.board is None
+            or len(observed) != 64
+            or not 1 <= observed.count("?") <= 2
+        ):
             return observed
         known = [(i, p) for i, p in enumerate(observed) if p != "?"]
 
@@ -217,7 +222,10 @@ class Tracker:
                 else:
                     if not positions(observed):
                         if not self.paused:
-                            print("Recommendation paused. Waiting for a valid board.", flush=True)
+                            print(
+                                "Recommendation paused. Waiting for a valid board.",
+                                flush=True,
+                            )
                         self.paused = True
                         return False
                     if layout(self.board) != self.starting:
@@ -249,10 +257,17 @@ class Tracker:
             if opening is not None:
                 self.board = opening
                 self.paused = False
-                print("Assuming opening", chess.Board().variation_san(opening.move_stack), flush=True)
+                print(
+                    "Assuming opening",
+                    chess.Board().variation_san(opening.move_stack),
+                    flush=True,
+                )
                 self.publish(opening, self.depth)
                 return True
-            print("Midgame estimate. Assuming no castling or en passant rights.", flush=True)
+            print(
+                "Midgame estimate. Assuming no castling or en passant rights.",
+                flush=True,
+            )
             if len(choices) > 1:
                 self.pending = choices
                 print("Waiting for one legal move to determine the turn.", flush=True)
@@ -269,6 +284,7 @@ def watch(flipped, depth, turn):
     except ImportError:  # Older 10.x releases expose only the factory.
         from mss import mss as MSS
     from mss.exception import ScreenShotError
+
     from monitor import monitor_board
 
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -278,11 +294,20 @@ def watch(flipped, depth, turn):
             while True:
                 try:
                     with MSS() as screen:
-                        monitor_board(screen, tracker.starting, tracker.accept, flipped,
-                                      invalidate=tracker.invalidate, resolve=tracker.resolve)
+                        monitor_board(
+                            screen,
+                            tracker.starting,
+                            tracker.accept,
+                            flipped,
+                            invalidate=tracker.invalidate,
+                            resolve=tracker.resolve,
+                        )
                 except ScreenShotError as error:
                     tracker.invalidate()
-                    print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)
+                    print(
+                        f"Capture unavailable. Check screen recording permission. {error}",
+                        flush=True,
+                    )
                     time.sleep(5)
         finally:
             analysis.cancel()
@@ -292,7 +317,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fen", help="Analyze an exact position without screen capture")
-    mode.add_argument("--turn", choices=["white", "black"], help="Side to move on first midgame detection")
+    mode.add_argument(
+        "--turn",
+        choices=["white", "black"],
+        help="Side to move on first midgame detection",
+    )
     mode.add_argument("--moves", nargs="*", help="SAN moves from the start")
     parser.add_argument("--flipped", action="store_true")
     parser.add_argument("--depth", type=int, choices=range(1, 5), default=2)
@@ -307,7 +336,9 @@ if __name__ == "__main__":
         report(board, args.depth)
     elif args.moves is None:
         try:
-            watch(args.flipped, args.depth, {"white": True, "black": False}.get(args.turn))
+            watch(
+                args.flipped, args.depth, {"white": True, "black": False}.get(args.turn)
+            )
         except KeyboardInterrupt:
             pass
     else:

@@ -1,4 +1,5 @@
 import unittest
+
 from vision import calibrate, recognize, samples
 
 
@@ -26,6 +27,7 @@ class VisionTests(unittest.TestCase):
 
     def test_middle_piece_blocks_starting_calibration(self):
         from vision import starting_occupancy
+
         empty = bytes([130] * 432)
         piece = bytearray(empty)
         for r in range(3, 10):
@@ -38,6 +40,7 @@ class VisionTests(unittest.TestCase):
 
     def test_pale_wood(self):
         from vision import starting_mismatches
+
         wood = bytes([235, 225, 164]) * 144
         white = wood[:144] + bytes([250, 250, 250]) * 48 + wood[288:]
         tiles = [white] * 16 + [wood] * 32 + [white] * 16

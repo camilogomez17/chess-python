@@ -4,6 +4,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import chess
+
 from main import Tracker, layout, report
 
 
@@ -26,8 +27,11 @@ class Recommendations(unittest.TestCase):
         self.assertEqual(lines[-1], "Black best move  Qh4#")
 
     def test_standard_notation(self):
-        for moves, san in [((), "Nf3"), (("e4", "d5"), "exd5"),
-                           (("e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6"), "O-O")]:
+        for moves, san in [
+            ((), "Nf3"),
+            (("e4", "d5"), "exd5"),
+            (("e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6"), "O-O"),
+        ]:
             board = chess.Board()
             for move in moves:
                 board.push_san(move)

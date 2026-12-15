@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import chess
+
 from main import Tracker, layout
 
 
@@ -36,7 +37,9 @@ class PartialTests(unittest.TestCase):
         report.assert_called_once()
 
     def test_unchanged(self):
-        self.assertEqual(self.tracker.resolve(hide(self.board, "f8")), layout(self.board))
+        self.assertEqual(
+            self.tracker.resolve(hide(self.board, "f8")), layout(self.board)
+        )
 
     def test_hidden_origin_and_destination_are_ambiguous(self):
         frame = hide(self.board, "e2", "e4")

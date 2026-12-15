@@ -17,9 +17,11 @@ def screen(boards, scale=1):
                 color = (b"abc", b"xyz")[(row + col) % 2]
                 for line in range(y, bottom):
                     start = (line * width + x) * 3
-                    data[start:start + (end - x) * 3] = color * (end - x)
+                    data[start : start + (end - x) * 3] = color * (end - x)
                     if row in (0, 1, 6, 7) and y + 4 < line < bottom - 4:
-                        data[start + 12:start + (end - x) * 3 - 12] = b"PPP" * (end - x - 8)
+                        data[start + 12 : start + (end - x) * 3 - 12] = b"PPP" * (
+                            end - x - 8
+                        )
     frame = SimpleNamespace(width=width, height=height, rgb=bytes(data))
     return locate(frame, {"width": 1000, "height": 800, "left": 0, "top": 0})
 
@@ -45,12 +47,12 @@ class DetectionTests(unittest.TestCase):
             for i in range(924):
                 col, x = divmod(i * 8, 924)
                 value = (190 if (row + col) % 2 == 0 else 100) + (i * 7 + j) % 19
-                if (row, col) in ((1, 6), (7, 0)) and min(x, y, 924-x, 924-y) < 45:
+                if (row, col) in ((1, 6), (7, 0)) and min(x, y, 924 - x, 924 - y) < 45:
                     value = 80
-                if (row + col) % 3 == 0 and (x-462)**2 + (y-462)**2 < 300**2:
+                if (row + col) % 3 == 0 and (x - 462) ** 2 + (y - 462) ** 2 < 300**2:
                     value = 5 if row < 4 else 250
-                data[(278 + j)*width + 76 + i] = value
-        rgb = bytearray(len(data)*3)
+                data[(278 + j) * width + 76 + i] = value
+        rgb = bytearray(len(data) * 3)
         rgb[1::3] = data
         frame = SimpleNamespace(width=width, height=height, rgb=rgb)
         region = locate(frame, dict(width=width, height=height, left=0, top=0))
