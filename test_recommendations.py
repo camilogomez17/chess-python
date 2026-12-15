@@ -50,11 +50,11 @@ class Recommendations(unittest.TestCase):
         game.push_san("e5")
         tracker.accept(layout(game))
         report_mock.reset_mock()
-        for san in ("Nf3", "Nc6"):
+        for san in ("Nf3", "Nc6", "Bb5", "a6"):
             game.push_san(san)
         tracker.accept(layout(game))
         report_mock.assert_not_called()
-        game.push_san("Bb5")
+        game.push_san("Ba4")
         tracker.accept(layout(game))
         report_mock.assert_called_once()
         self.assertFalse(tracker.board.turn)
@@ -82,3 +82,47 @@ class Recommendations(unittest.TestCase):
         override = Tracker(1, chess.WHITE)
         override.accept(layout(board))
         self.assertTrue(override.board.turn)
+
+    @patch("main.report")
+    def test_skipped_reply_after_en_passant(self, report):
+        game = chess.Board()
+        for san in [
+            "e4",
+            "e5",
+            "Nf3",
+            "Qf6",
+            "Bc4",
+            "Bc5",
+            "Nc3",
+            "c6",
+            "O-O",
+            "d6",
+            "h4",
+            "Bg4",
+            "Na4",
+            "b5",
+            "Nxc5",
+            "bxc4",
+            "Nb7",
+            "a5",
+            "a4",
+            "Ra7",
+            "Nxa5",
+            "Bxf3",
+            "Qxf3",
+            "Qxf3",
+            "gxf3",
+            "Rxa5",
+            "b4",
+        ]:
+            game.push_san(san)
+        self.assertTrue(game.is_en_passant(game.parse_san("cxb3")))
+        game.push_san("cxb3")
+        tracker = Tracker(1)
+        tracker.board = game.copy()
+        game.push_san("cxb3")
+        game.push_san("Ne7")
+        self.assertTrue(tracker.accept(layout(game)))
+        self.assertEqual(tracker.board.fen(), game.fen())
+        self.assertEqual(tracker.board.move_stack, game.move_stack)
+        report.assert_called_once()

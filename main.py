@@ -122,6 +122,22 @@ class Analysis:
                 print(message, flush=True)
 
 
+def recover_pair(board, observed):
+    """Recover a skipped intermediate frame only for a unique two-ply line."""
+    found = None
+    for first in board.legal_moves:
+        board.push(first)
+        try:
+            reply = match_move(board, observed)
+            if reply is not None:
+                if found is not None:
+                    return None
+                found = first, reply
+        finally:
+            board.pop()
+    return found
+
+
 def infer_ep(board):
     """Return the only plausible target that allows a legal en passant capture."""
     step = 8 if board.turn == chess.WHITE else -8
@@ -263,6 +279,14 @@ class Tracker:
                             )
                         self.paused = True
                         return False
+                    pair = recover_pair(self.board, observed)
+                    if pair:
+                        print("Recovered", self.board.variation_san(pair), flush=True)
+                        for step in pair:
+                            self.board.push(step)
+                        self.paused = False
+                        self.publish(self.board, self.depth)
+                        return True
                     if layout(self.board) != self.starting:
                         self.turn = None  # Initial turn is stale after a jump.
                     self.board = None
