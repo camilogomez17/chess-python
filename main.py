@@ -98,6 +98,7 @@ class Analysis:
 
     def __init__(self, pool, markers=None):
         self.markers = markers
+        self.covered = None
         self.pool = pool
         self.lock = Lock()
         self.stop = Event()
@@ -107,10 +108,24 @@ class Analysis:
             if self.markers:
                 self.markers.region = region
 
-    def draw(self, move):
+    def filter_label(self, observed):
+        """Ignore the covered cell only while every other square is unchanged."""
+        with self.lock:
+            if self.covered is None:
+                return observed
+            index, confirmed = self.covered
+            if (
+                observed[:index] == confirmed[:index]
+                and observed[index + 1 :] == confirmed[index + 1 :]
+            ):
+                return confirmed
+            return observed
+
+    def draw(self, move, san=""):
         try:
-            self.markers.show(move)
+            self.markers.show(move, san)
         except BrokenPipeError:
+            self.covered = None
             self.markers = None
             print("Overlay unavailable. Using text mode.", flush=True)
 
@@ -118,6 +133,7 @@ class Analysis:
         with self.lock:
             self.stop.set()
             if self.markers:
+                self.covered = None
                 self.draw(None)
 
     def submit(self, board, depth):
@@ -142,7 +158,12 @@ class Analysis:
         with self.lock:
             if not stop.is_set():
                 if self.markers:
-                    self.draw(move)
+                    self.covered = (
+                        (chess.square_mirror(move.to_square), layout(board))
+                        if move
+                        else None
+                    )
+                    self.draw(move, message)
                 if not self.markers or move is None:
                     print(message, flush=True)
 
@@ -385,6 +406,7 @@ def watch(flipped, depth, turn, text=False):
                             invalidate=tracker.invalidate,
                             resolve=tracker.resolve,
                             on_region=analysis.update_region,
+                            filter_label=analysis.filter_label,
                         )
                 except ScreenShotError as error:
                     tracker.invalidate()

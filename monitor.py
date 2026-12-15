@@ -22,6 +22,7 @@ def monitor_board(
     invalidate=None,
     resolve=None,
     on_region=None,
+    filter_label=None,
 ):
     region = templates = previous = status = None
     saved = profile_store.load()
@@ -107,6 +108,8 @@ def monitor_board(
         time.sleep(0.15)
         frame = screen.grab(region)
         current = recognize(templates, samples(frame, flipped))
+        if filter_label is not None:
+            current = filter_label(current)
         if "?" in current:
             current = retry_unclear(frame, flipped, templates, current)
             if resolve is not None and "?" in current:

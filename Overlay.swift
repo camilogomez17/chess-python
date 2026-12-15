@@ -1,9 +1,9 @@
 import AppKit
 
-// The center stays clear so the recognizer can read the piece underneath.
+// Only the destination carries the engine's standard algebraic notation.
 final class Marker: NSView {
     var destination = false
-    var promotion = ""
+    var notation = ""
 
     override func draw(_ dirtyRect: NSRect) {
         let thickness = max(1, min(5, bounds.width * 0.06))
@@ -15,12 +15,20 @@ final class Marker: NSView {
         }
         NSColor(srgbRed: 0.05, green: 1, blue: 0.25, alpha: 1).setStroke()
         path.stroke()
-        if !promotion.isEmpty {
-            let font = NSFont.boldSystemFont(ofSize: max(9, bounds.width * 0.17))
-            (promotion as NSString).draw(at: .zero, withAttributes: [
-                .font: font, .foregroundColor: NSColor.black, .backgroundColor: NSColor.green
-            ])
-        }
+        guard destination, !notation.isEmpty else { return }
+        // 0.80 × 0.25 = 20% of the square's area.
+        let badge = bounds.insetBy(dx: bounds.width * 0.10, dy: bounds.height * 0.375)
+        NSColor.white.setFill()
+        NSBezierPath(rect: badge).fill()
+        let label = notation as NSString
+        var font = NSFont.boldSystemFont(ofSize: badge.height * 0.78)
+        let natural = label.size(withAttributes: [.font: font])
+        let scale = min(1, min(badge.width * 0.94 / natural.width,
+                               badge.height * 0.96 / natural.height))
+        font = NSFont.boldSystemFont(ofSize: font.pointSize * scale)
+        let size = label.size(withAttributes: [.font: font])
+        let origin = NSPoint(x: badge.midX - size.width / 2, y: badge.midY - size.height / 2)
+        label.draw(at: origin, withAttributes: [.font: font, .foregroundColor: NSColor.black])
     }
 }
 
@@ -58,7 +66,7 @@ func render(_ line: String) {
                           width: numbers[j+2], height: numbers[j+3])
         window.setFrame(rect, display: false)
         let marker = window.contentView as? Marker
-        marker?.promotion = i == 1 && fields.count == 9 ? String(fields[8]) : ""
+        marker?.notation = i == 1 && fields.count == 9 ? String(fields[8]) : ""
         marker?.needsDisplay = true
         window.orderFrontRegardless()
     }

@@ -1,4 +1,4 @@
-"""Click-through macOS move markers. Only rectangle coordinates go to AppKit."""
+"""Click-through macOS move markers. Only rectangle coordinates and notation go to AppKit."""
 
 import subprocess
 import sys
@@ -23,14 +23,13 @@ class Markers:
         self.flipped = flipped
         self.region = None
 
-    def show(self, move):
+    def show(self, move, san=""):
         if move is None or self.region is None:
             print("clear", file=self.stream, flush=True)
             return
         source = square_rect(self.region, move.from_square, self.flipped)
         target = square_rect(self.region, move.to_square, self.flipped)
-        promotion = chess.piece_symbol(move.promotion).upper() if move.promotion else ""
-        print(*source, *target, promotion, file=self.stream, flush=True)
+        print(*source, *target, san, file=self.stream, flush=True)
 
 
 @contextmanager

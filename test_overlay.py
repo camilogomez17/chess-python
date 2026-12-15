@@ -32,8 +32,9 @@ class OverlayTests(unittest.TestCase):
             analysis.cancel()
         draw, clear = stream.getvalue().splitlines()
         self.assertEqual(
-            list(map(float, draw.split())), [300, 0, 100, 100, 700, 400, 100, 100]
+            list(map(float, draw.split()[:8])), [300, 0, 100, 100, 700, 400, 100, 100]
         )
+        self.assertEqual(draw.split()[8], "Qh4#")
         self.assertEqual(clear, "clear")
         self.assertEqual(terminal.getvalue(), "")
 
@@ -41,11 +42,20 @@ class OverlayTests(unittest.TestCase):
         stream = StringIO()
         markers = Markers(stream, False)
         markers.region = (0, 0, 800, 800)
-        markers.show(chess.Move.from_uci("e7e8q"))
-        self.assertEqual(stream.getvalue().split()[-1], "Q")
+        markers.show(chess.Move.from_uci("e7e8q"), "e8=Q+")
+        self.assertEqual(stream.getvalue().split()[-1], "e8=Q+")
 
     def test_markers_stay_outside_sampling_area(self):
         for size in (128, 501, 502, 924):
             width = size / 8
             stroke = max(1, min(5, width * 0.06))
             self.assertLess(stroke, width / 8 - max(1, round(size / 512)) + 0.01)
+
+    def test_label_does_not_trigger_new_position(self):
+        analysis = Analysis(None)
+        position = "." * 64
+        analysis.covered = (28, position)
+        obscured = "." * 28 + "?" + "." * 35
+        self.assertEqual(analysis.filter_label(obscured), position)
+        changed = "K" + obscured[1:]
+        self.assertEqual(analysis.filter_label(changed), changed)
