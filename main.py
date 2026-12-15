@@ -316,7 +316,7 @@ class Tracker:
     def resolve(self, observed):
         """Complete a partial frame only if one reachable layout fits all known squares."""
         if (
-            self.board is None
+            (self.board is None and not self.pending)
             or len(observed) != 64
             or not 1 <= observed.count("?") <= 2
         ):
@@ -326,18 +326,21 @@ class Tracker:
         def fits(candidate):
             return all(candidate[i] == p for i, p in known)
 
-        current = layout(self.board)
+        # A pending position has two possible turns but one shared layout.
+        boards = [self.board] if self.board is not None else self.pending
+        current = layout(boards[0])
         result = current if fits(current) else None
-        for move in self.board.legal_moves:
-            self.board.push(move)
-            try:
-                candidate = layout(self.board)
-            finally:
-                self.board.pop()
-            if fits(candidate):
-                if result is not None:
-                    return observed
-                result = candidate
+        for board in boards:
+            for move in board.legal_moves:
+                board.push(move)
+                try:
+                    candidate = layout(board)
+                finally:
+                    board.pop()
+                if fits(candidate):
+                    if result is not None and candidate != result:
+                        return observed
+                    result = candidate
         return result or observed
 
     def invalidate(self):
@@ -359,6 +362,11 @@ class Tracker:
             self.pending = []
             print("Starting position recognized.", flush=True)
         elif self.board is not None:
+            # A mistaken label on one cell cannot represent a complete move.
+            # Keep the confirmed turn, move stack and special rights.
+            if sum(a != b for a, b in zip(observed, layout(self.board))) == 1:
+                self.invalidate()
+                return False
             move = match_move(self.board, observed)
             if move is not None:
                 print("Played", self.board.san(move))

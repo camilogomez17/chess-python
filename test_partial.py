@@ -52,3 +52,32 @@ class PartialTests(unittest.TestCase):
     def test_no_history(self):
         frame = hide(self.board, "f8")
         self.assertEqual(Tracker(2).resolve(frame), frame)
+
+    @patch("main.report")
+    def test_pending_turn_with_obscured_pawn(self, report):
+        game = chess.Board("4k3/3R4/8/2p5/8/8/2K5/8 b - - 0 1")
+        tracker = Tracker(2)
+        tracker.accept(layout(game))
+        self.assertEqual(len(tracker.pending), 2)
+        game.push_san("Kxd7")
+        frame = tracker.resolve(hide(game, "c5"))
+        self.assertEqual(frame, layout(game))
+        tracker.accept(frame)
+        self.assertTrue(tracker.board.turn)
+        report.assert_called_once()
+        for move in ("Kc3", "Kc6"):
+            game.push_san(move)
+            tracker.accept(layout(game))
+        before = tracker.board.fen()
+        noisy = layout(game).replace("p", ".")
+        self.assertFalse(tracker.accept(noisy))
+        self.assertEqual(tracker.board.fen(), before)
+        self.assertEqual(len(tracker.board.move_stack), 3)
+        self.assertEqual(tracker.resolve(hide(game, "c5", "b4")), layout(game))
+
+    def test_pending_cannot_guess_between_two_positions(self):
+        game = chess.Board("4k3/8/8/2p5/8/8/2K5/8 b - - 0 1")
+        tracker = Tracker(2)
+        tracker.accept(layout(game))
+        partial = hide(game, "c5", "c4")
+        self.assertEqual(tracker.resolve(partial), partial)

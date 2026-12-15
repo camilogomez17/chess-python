@@ -75,3 +75,17 @@ class MonitorTests(unittest.TestCase):
         self.save.assert_not_called()
         self.calibrate.assert_not_called()
         accept.assert_called_once_with("position")
+
+    def test_one_pixel_jitter_preserves_orientation(self):
+        self.load.return_value = {"K": "sample"}
+        self.starting_occupancy.return_value = False
+        self.locate.side_effect = [(71, 233, 843, 1005), (72, 233, 843, 1004)]
+        self.recognize.side_effect = ["noise"] * 14 + ["good"] * 2
+        accept = Mock(side_effect=[False] * 12 + [KeyboardInterrupt])
+        with (
+            patch("monitor.orientation", return_value=True) as detect,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            monitor_board(self.screen, "start", accept, flipped=None)
+        detect.assert_called_once()
+        accept.assert_called_with("good")

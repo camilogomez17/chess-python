@@ -65,14 +65,12 @@ def monitor_board(
                 announce("Scanning primary display for one chessboard…")
                 time.sleep(1)
                 continue
+            # Keep the same orientation and profile across rounding jitter.
+            same_crop = last_region is not None and all(
+                abs(a - b) <= 2 for a, b in zip(candidate, last_region)
+            )
             if on_region is not None:
                 on_region(candidate)
-            # Tiny coordinate changes can come from rounding a scaled display.
-            same_crop = (
-                waiting
-                and last_region is not None
-                and all(abs(a - b) <= 2 for a, b in zip(candidate, last_region))
-            )
             if same_crop and not starting_occupancy(
                 samples(screen.grab(candidate), flipped)
             ):
