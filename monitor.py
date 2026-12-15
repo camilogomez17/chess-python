@@ -1,9 +1,16 @@
 """Polling without windows, input hooks or prompts."""
 import time
-import profile_store
 
+import profile_store
 from detect import locate
-from vision import retry_unclear, calibrate, recognize, samples, starting_occupancy, starting_mismatches
+from vision import (
+    calibrate,
+    recognize,
+    retry_unclear,
+    samples,
+    starting_mismatches,
+    starting_occupancy,
+)
 
 
 def monitor_board(screen, starting, accept, flipped=False, invalidate=None, resolve=None):

@@ -1,8 +1,8 @@
 """Local chess training and replay analysis."""
-from concurrent.futures import CancelledError, ThreadPoolExecutor
-from threading import Event, Lock
 import argparse
 import time
+from concurrent.futures import CancelledError, ThreadPoolExecutor
+from threading import Event, Lock
 
 import chess
 

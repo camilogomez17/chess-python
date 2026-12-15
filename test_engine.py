@@ -1,5 +1,7 @@
 import unittest
+
 import chess
+
 from main import layout, match_move, search
 
 

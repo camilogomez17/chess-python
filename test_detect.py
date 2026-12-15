@@ -21,7 +21,7 @@ def screen(boards, scale=1):
                     if row in (0, 1, 6, 7) and y + 4 < line < bottom - 4:
                         data[start + 12:start + (end - x) * 3 - 12] = b"PPP" * (end - x - 8)
     frame = SimpleNamespace(width=width, height=height, rgb=bytes(data))
-    return locate(frame, dict(width=1000, height=800, left=0, top=0))
+    return locate(frame, {"width": 1000, "height": 800, "left": 0, "top": 0})
 
 
 class DetectionTests(unittest.TestCase):
