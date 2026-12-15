@@ -18,15 +18,15 @@ Black should find Qh4#. The custom engine uses negamax and alpha-beta pruning. I
 
 ## Continuous screen mode
 
-Allow screen recording for your terminal on macOS, then run `python main.py`. Use `python main.py --flipped` for Black at the bottom. Stop with Ctrl+C.
+Allow screen recording for your terminal on macOS, then run `python main.py`. At detection, the program estimates orientation from contrasting light and dark pieces near each end. Sparse or unusual themes may default to White below. Override with `--flipped` (Black below) or `--white-bottom`. Stop with Ctrl+C.
 
-The program scans the primary display for one visible board and never opens a selector. Keep the board unobstructed and disable animations and move highlights. Use only for replays or practice where engine help is permitted.
+The program scans the primary display for one visible board and never opens a selector. Keep the board unobstructed and disable animations. Leave last-move highlights enabled for turn detection. Use only for replays or practice where engine help is permitted.
 
 ## Join a replay in progress
 
 1. Once per theme, show the standard starting position until the terminal reports recognition. This saves small square samples in `.piece-samples.json` beside the script, excluded from Git. A different theme replaces the saved one.
 2. Open a later position using the same theme. Run `python main.py --turn white` or `python main.py --turn black` to get an immediate suggestion for the side to move. Use `--flipped` independently if Black is at the bottom.
-3. When joining after one or two half-moves, the tracker assumes the shortest matching standard opening and prints it. Repeated positions later in the game can look identical. An explicit `--turn` takes precedence. Otherwise the tracker waits for one legal move if both turns are possible. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game.
+3. When joining after one or two half-moves, the tracker assumes the shortest matching standard opening and prints it. Repeated positions later in the game can look identical. An explicit `--turn` takes precedence. If both turns are possible, the tracker looks for two stable highlighted squares with a plausible source and destination. It estimates the next turn from the piece on the destination. If the evidence is inconclusive, it waits for one legal move. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game.
 
 A visually plausible mistake can still be a legal position. When joining midgame, kings and rooks on their original squares receive castling rights. En passant is enabled if exactly one plausible double pawn push permits a legal capture. Screenshots cannot confirm these rights or draw history. For an exact position with turn and special rights, copy a full FEN from the replay and run
 

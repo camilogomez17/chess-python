@@ -8,6 +8,7 @@ from threading import Event, Lock
 
 import chess
 
+from cues import turn_after_highlight
 from overlay import overlay
 
 logger = logging.getLogger(__name__)
@@ -102,6 +103,11 @@ class Analysis:
         self.pool = pool
         self.lock = Lock()
         self.stop = Event()
+
+    def update_orientation(self, flipped):
+        with self.lock:
+            if self.markers:
+                self.markers.flipped = flipped
 
     def update_region(self, region):
         with self.lock:
@@ -249,6 +255,7 @@ def opening_position(observed, turn=None):
 
 class Tracker:
     def __init__(self, depth, turn=None, analysis=None):
+        self.marks = ()
         self.analysis = analysis
         self.publish = analysis.submit if analysis else report
         self.depth = depth
@@ -257,6 +264,10 @@ class Tracker:
         self.board = None
         self.pending = []
         self.paused = False
+
+    def set_highlight(self, marks):
+        # Ignore our own overlay while tracking a known position.
+        self.marks = marks if self.board is None else ()
 
     def resolve(self, observed):
         """Complete a partial frame only if one reachable layout fits all known squares."""
@@ -339,7 +350,10 @@ class Tracker:
                     return self.accept(observed)
         elif self.pending:
             if observed == layout(self.pending[0]):
-                return True
+                if turn_after_highlight(self.pending[0], self.marks) is None:
+                    return True
+                self.pending = []
+                return self.accept(observed)
             for candidate in self.pending:
                 move = match_move(candidate, observed)
                 if move is not None:
@@ -369,6 +383,10 @@ class Tracker:
                 )
                 self.publish(opening, self.depth)
                 return True
+            if len(choices) > 1:
+                hint = turn_after_highlight(choices[0], self.marks)
+                if hint is not None:
+                    choices = [choice for choice in choices if choice.turn == hint]
             if len(choices) > 1:
                 self.pending = choices
                 print("Waiting for one legal move to determine the turn.", flush=True)
@@ -407,6 +425,8 @@ def watch(flipped, depth, turn, text=False):
                             resolve=tracker.resolve,
                             on_region=analysis.update_region,
                             filter_label=analysis.filter_label,
+                            on_orientation=analysis.update_orientation,
+                            on_highlight=tracker.set_highlight,
                         )
                 except ScreenShotError as error:
                     tracker.invalidate()
@@ -434,7 +454,17 @@ if __name__ == "__main__":
         action="store_true",
         help="Use terminal recommendations instead of the macOS overlay",
     )
-    parser.add_argument("--flipped", action="store_true")
+    orientation = parser.add_mutually_exclusive_group()
+    orientation.add_argument(
+        "--flipped", action="store_true", default=None, help="Force Black at bottom"
+    )
+    orientation.add_argument(
+        "--white-bottom",
+        dest="flipped",
+        action="store_false",
+        default=None,
+        help="Force White at bottom",
+    )
     parser.add_argument("--depth", type=int, choices=range(1, 5), default=2)
     args = parser.parse_args()
     if args.fen is not None:

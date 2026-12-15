@@ -3,6 +3,7 @@
 import time
 
 import profile_store
+from cues import highlighted, orientation
 from detect import locate
 from vision import (
     calibrate,
@@ -23,8 +24,13 @@ def monitor_board(
     resolve=None,
     on_region=None,
     filter_label=None,
+    on_orientation=None,
+    on_highlight=None,
 ):
     region = templates = previous = status = None
+    auto = flipped is None
+    flipped = bool(flipped)
+    previous_marks = ()
     saved = profile_store.load()
     last_region = None
     waiting = False
@@ -75,7 +81,16 @@ def monitor_board(
                 misses = 0
                 continue
             waiting = False
-            tiles = samples(screen.grab(candidate), flipped)
+            tiles = samples(screen.grab(candidate), False)
+            if auto:
+                estimate = orientation(tiles)
+                if estimate is not None:
+                    flipped = estimate
+                if on_orientation:
+                    on_orientation(flipped)
+            if flipped:
+                tiles = tiles[::-1]
+            previous_marks = ()
             if starting_occupancy(tiles):
                 try:
                     learned = calibrate(tiles, starting)
@@ -114,6 +129,10 @@ def monitor_board(
             current = retry_unclear(frame, flipped, templates, current)
             if resolve is not None and "?" in current:
                 current = resolve(current)
+        if on_highlight is not None:
+            marks = highlighted(frame, flipped)
+            on_highlight(marks if marks == previous_marks else ())
+            previous_marks = marks
         if current != previous:
             if invalidate is not None:
                 invalidate()
