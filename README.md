@@ -38,6 +38,10 @@ The best move is the highest scoring legal move found at the requested depth. Tr
 
 ## Reading recommendations
 
-The terminal prints a fresh suggestion for the side to move after each stable position change. Moves use standard algebraic notation, including captures (exd5), castling (O-O), check (+) and mate (#). Unchanged frames do not repeat the suggestion. Rewinding within tracked history restores the earlier position. After skipping ahead, the tracker may wait for a legal move to establish the turn.
+On macOS, screen mode highlights the recommended move for the side to move after each stable position change. A solid green outline marks the piece and a dashed green outline marks its destination. For castling, move the king to the marked square. A promotion letter identifies the new piece. The click-through overlay clears on board changes, loss of tracking or exit.
+
+The display helper uses AppKit through the Swift toolchain included in Xcode Command Line Tools. First launch can take a moment. Install the tools with `xcode-select --install` if needed. No new Python dependencies are required.
+
+Use `python main.py --text` for terminal recommendations. Other platforms, `--moves` and `--fen` use text automatically. Moves use standard algebraic notation, including captures (exd5), castling (O-O), check (+) and mate (#). Unchanged frames do not repeat the suggestion. Rewinding within tracked history restores the earlier position. After skipping ahead, the tracker may wait for a legal move to establish the turn.
 
 When one or two squares remain unclear after visual retries, the tracker compares the visible squares with the last confirmed position and every legal next move. Only a unique match can advance tracking. Ambiguous frames still pause analysis.

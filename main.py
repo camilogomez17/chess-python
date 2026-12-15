@@ -8,6 +8,8 @@ from threading import Event, Lock
 
 import chess
 
+from overlay import overlay
+
 logger = logging.getLogger(__name__)
 
 
@@ -94,14 +96,29 @@ def report(board, depth):
 class Analysis:
     """Only publish a result while its observed position is current."""
 
-    def __init__(self, pool):
+    def __init__(self, pool, markers=None):
+        self.markers = markers
         self.pool = pool
         self.lock = Lock()
         self.stop = Event()
 
+    def update_region(self, region):
+        with self.lock:
+            if self.markers:
+                self.markers.region = region
+
+    def draw(self, move):
+        try:
+            self.markers.show(move)
+        except BrokenPipeError:
+            self.markers = None
+            print("Overlay unavailable. Using text mode.", flush=True)
+
     def cancel(self):
         with self.lock:
             self.stop.set()
+            if self.markers:
+                self.draw(None)
 
     def submit(self, board, depth):
         with self.lock:
@@ -111,7 +128,12 @@ class Analysis:
 
     def run(self, board, depth, stop):
         try:
-            message = recommendation(board, depth, stop)
+            if self.markers:
+                _, move = search(board, depth, stop=stop)
+                message = board.san(move) if move else f"Game over {board.result()}"
+            else:
+                move = None
+                message = recommendation(board, depth, stop)
         except CancelledError:
             return
         except Exception:
@@ -119,7 +141,10 @@ class Analysis:
             return
         with self.lock:
             if not stop.is_set():
-                print(message, flush=True)
+                if self.markers:
+                    self.draw(move)
+                if not self.markers or move is None:
+                    print(message, flush=True)
 
 
 def recover_pair(board, observed):
@@ -333,7 +358,7 @@ class Tracker:
         return True
 
 
-def watch(flipped, depth, turn):
+def watch(flipped, depth, turn, text=False):
     try:
         from mss import MSS
     except ImportError:  # Older 10.x releases expose only the factory.
@@ -342,8 +367,11 @@ def watch(flipped, depth, turn):
 
     from monitor import monitor_board
 
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        analysis = Analysis(pool)
+    with (
+        overlay(not text, flipped) as markers,
+        ThreadPoolExecutor(max_workers=1) as pool,
+    ):
+        analysis = Analysis(pool, markers)
         tracker = Tracker(depth, turn, analysis)
         try:
             while True:
@@ -356,6 +384,7 @@ def watch(flipped, depth, turn):
                             flipped,
                             invalidate=tracker.invalidate,
                             resolve=tracker.resolve,
+                            on_region=analysis.update_region,
                         )
                 except ScreenShotError as error:
                     tracker.invalidate()
@@ -378,6 +407,11 @@ if __name__ == "__main__":
         help="Side to move on first midgame detection",
     )
     mode.add_argument("--moves", nargs="*", help="SAN moves from the start")
+    parser.add_argument(
+        "--text",
+        action="store_true",
+        help="Use terminal recommendations instead of the macOS overlay",
+    )
     parser.add_argument("--flipped", action="store_true")
     parser.add_argument("--depth", type=int, choices=range(1, 5), default=2)
     args = parser.parse_args()
@@ -392,7 +426,10 @@ if __name__ == "__main__":
     elif args.moves is None:
         try:
             watch(
-                args.flipped, args.depth, {"white": True, "black": False}.get(args.turn)
+                args.flipped,
+                args.depth,
+                {"white": True, "black": False}.get(args.turn),
+                args.text,
             )
         except KeyboardInterrupt:
             pass

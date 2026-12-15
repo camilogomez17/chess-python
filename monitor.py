@@ -15,7 +15,13 @@ from vision import (
 
 
 def monitor_board(
-    screen, starting, accept, flipped=False, invalidate=None, resolve=None
+    screen,
+    starting,
+    accept,
+    flipped=False,
+    invalidate=None,
+    resolve=None,
+    on_region=None,
 ):
     region = templates = previous = status = None
     saved = profile_store.load()
@@ -52,6 +58,8 @@ def monitor_board(
                 announce("Scanning primary display for one chessboard…")
                 time.sleep(1)
                 continue
+            if on_region is not None:
+                on_region(candidate)
             # Tiny coordinate changes can come from rounding a scaled display.
             same_crop = (
                 waiting
