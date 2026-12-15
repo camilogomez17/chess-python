@@ -68,3 +68,41 @@ class CueTests(unittest.TestCase):
         tracker.accept(layout(board))
         self.assertTrue(tracker.board.turn)
         report.assert_called_once()
+
+    @patch("main.report")
+    def test_bottom_priority_and_normal_alternation(self, report):
+        board = chess.Board("4k3/8/8/2p5/8/8/2K5/8 w - - 0 1")
+        for flipped, move in [(False, "Kc3"), (True, "Kd7")]:
+            tracker = Tracker(2)
+            tracker.set_orientation(flipped)
+            tracker.accept(layout(board))
+            self.assertEqual(tracker.board.turn, not flipped)
+            after = tracker.board.copy()
+            after.push_san(move)
+            tracker.accept(layout(after))
+            self.assertEqual(tracker.board.turn, flipped)
+        self.assertEqual(report.call_count, 4)
+
+    @patch("main.report")
+    def test_bottom_guess_corrected(self, report):
+        board = chess.Board("4k3/8/8/2p5/8/8/2K5/8 b - - 0 1")
+        tracker = Tracker(2)
+        tracker.set_orientation(False)
+        tracker.accept(layout(board))
+        self.assertTrue(tracker.board.turn)
+        board.push_san("Kd7")
+        tracker.accept(layout(board))
+        self.assertEqual(tracker.board.peek(), board.peek())
+        self.assertTrue(tracker.board.turn)
+        self.assertEqual(report.call_count, 2)
+
+    @patch("main.report")
+    def test_bottom_does_not_override_start_or_check(self, report):
+        tracker = Tracker(2)
+        tracker.set_orientation(True)
+        tracker.accept(tracker.starting)
+        self.assertTrue(tracker.board.turn)
+        tracker = Tracker(2)
+        tracker.set_orientation(True)
+        tracker.accept(layout(chess.Board("4k3/8/8/8/8/8/2K4r/8 w - - 0 1")))
+        self.assertTrue(tracker.board.turn)

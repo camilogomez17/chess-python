@@ -84,8 +84,8 @@ def monitor_board(
                 estimate = orientation(tiles)
                 if estimate is not None:
                     flipped = estimate
-                if on_orientation:
-                    on_orientation(flipped)
+            if on_orientation:
+                on_orientation(flipped)
             if flipped:
                 tiles = tiles[::-1]
             previous_marks = ()

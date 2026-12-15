@@ -299,6 +299,8 @@ def opening_position(observed, turn=None):
 class Tracker:
     def __init__(self, depth, turn=None, analysis=None):
         self.waiting_announced = False
+        self.bottom = None
+        self.alternate = None
         self.marks = ()
         self.analysis = analysis
         self.publish = analysis.submit if analysis else report
@@ -308,6 +310,9 @@ class Tracker:
         self.board = None
         self.pending = []
         self.paused = False
+
+    def set_orientation(self, flipped):
+        self.bottom = chess.BLACK if flipped else chess.WHITE
 
     def set_highlight(self, marks):
         # Ignore our own overlay while tracking a known position.
@@ -359,6 +364,7 @@ class Tracker:
             return True
         if observed == self.starting:
             self.board = chess.Board()
+            self.alternate = None
             self.pending = []
             print("Starting position recognized.", flush=True)
         elif self.board is not None:
@@ -368,7 +374,13 @@ class Tracker:
                 self.invalidate()
                 return False
             move = match_move(self.board, observed)
+            if move is None and self.alternate is not None:
+                # A legal reply by the other color corrects a wrong initial guess.
+                move = match_move(self.alternate, observed)
+                if move is not None:
+                    self.board = self.alternate
             if move is not None:
+                self.alternate = None
                 print("Played", self.board.san(move))
                 self.board.push(move)
             else:
@@ -429,6 +441,10 @@ class Tracker:
             if not choices:
                 return False
             hint = turn_after_highlight(choices[0], self.marks)
+            self.alternate = None
+            if len(choices) == 2 and self.bottom is not None:
+                hint = self.bottom
+                self.alternate = next(b for b in choices if b.turn != hint)
             preferred = self.turn if self.turn is not None else hint
             opening = opening_position(observed, preferred)
             if opening is not None:
@@ -459,7 +475,7 @@ class Tracker:
         return True
 
 
-def watch(flipped, depth, turn, text=False):
+def watch(flipped, depth, turn, text=False, use_bottom=True):
     try:
         from mss import MSS
     except ImportError:  # Older 10.x releases expose only the factory.
@@ -474,6 +490,12 @@ def watch(flipped, depth, turn, text=False):
     ):
         analysis = Analysis(pool, markers)
         tracker = Tracker(depth, turn, analysis)
+
+        def orientation_changed(is_flipped):
+            analysis.update_orientation(is_flipped)
+            if use_bottom:
+                tracker.set_orientation(is_flipped)
+
         try:
             while True:
                 try:
@@ -487,7 +509,7 @@ def watch(flipped, depth, turn, text=False):
                             resolve=tracker.resolve,
                             on_region=analysis.update_region,
                             filter_label=analysis.filter_label,
-                            on_orientation=analysis.update_orientation,
+                            on_orientation=orientation_changed,
                             on_highlight=tracker.set_highlight,
                         )
                 except ScreenShotError as error:
@@ -507,8 +529,9 @@ if __name__ == "__main__":
     mode.add_argument("--fen", help="Analyze an exact position without screen capture")
     mode.add_argument(
         "--turn",
-        choices=["white", "black"],
-        help="Side to move on first midgame detection",
+        choices=["white", "black", "auto", "bottom"],
+        default="bottom",
+        help="Midgame turn (default bottom, auto uses highlights and legal moves)",
     )
     mode.add_argument("--moves", nargs="*", help="SAN moves from the start")
     parser.add_argument(
@@ -544,6 +567,7 @@ if __name__ == "__main__":
                 args.depth,
                 {"white": True, "black": False}.get(args.turn),
                 args.text,
+                use_bottom=args.turn == "bottom",
             )
         except KeyboardInterrupt:
             pass
