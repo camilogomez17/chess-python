@@ -160,6 +160,29 @@ class Tracker:
         self.pending = []
         self.paused = False
 
+    def resolve(self, observed):
+        """Complete a partial frame only if one reachable layout fits all known squares."""
+        if self.board is None or len(observed) != 64 or not 1 <= observed.count("?") <= 2:
+            return observed
+        known = [(i, p) for i, p in enumerate(observed) if p != "?"]
+
+        def fits(candidate):
+            return all(candidate[i] == p for i, p in known)
+
+        current = layout(self.board)
+        result = current if fits(current) else None
+        for move in self.board.legal_moves:
+            self.board.push(move)
+            try:
+                candidate = layout(self.board)
+            finally:
+                self.board.pop()
+            if fits(candidate):
+                if result is not None:
+                    return observed
+                result = candidate
+        return result or observed
+
     def invalidate(self):
         if self.analysis:
             self.analysis.cancel()
@@ -256,7 +279,7 @@ def watch(flipped, depth, turn):
                 try:
                     with MSS() as screen:
                         monitor_board(screen, tracker.starting, tracker.accept, flipped,
-                                      invalidate=tracker.invalidate)
+                                      invalidate=tracker.invalidate, resolve=tracker.resolve)
                 except ScreenShotError as error:
                     tracker.invalidate()
                     print(f"Capture unavailable. Check screen recording permission. {error}", flush=True)

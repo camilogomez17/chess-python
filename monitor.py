@@ -6,7 +6,7 @@ from detect import locate
 from vision import retry_unclear, calibrate, recognize, samples, starting_occupancy, starting_mismatches
 
 
-def monitor_board(screen, starting, accept, flipped=False, invalidate=None):
+def monitor_board(screen, starting, accept, flipped=False, invalidate=None, resolve=None):
     region = templates = previous = status = None
     saved = profile_store.load()
     last_region = None
@@ -27,6 +27,8 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None):
                 first = recognize(templates, samples(screen.grab(last_region), flipped))
                 time.sleep(0.15)
                 second = recognize(templates, samples(screen.grab(last_region), flipped))
+                if first == second and resolve is not None:
+                    second = first = resolve(second)
                 if first == second and "?" not in second and accept(second):
                     region = last_region
                     misses = 0
@@ -79,6 +81,8 @@ def monitor_board(screen, starting, accept, flipped=False, invalidate=None):
         current = recognize(templates, samples(frame, flipped))
         if "?" in current:
             current = retry_unclear(frame, flipped, templates, current)
+            if resolve is not None and "?" in current:
+                current = resolve(current)
         if current != previous:
             if invalidate is not None:
                 invalidate()

@@ -39,3 +39,5 @@ The best move is the highest scoring legal move found at the requested depth. Tr
 ## Reading recommendations
 
 The terminal prints a fresh suggestion for the side to move after each stable position change. Moves use standard algebraic notation, including captures (exd5), castling (O-O), check (+) and mate (#). Unchanged frames do not repeat the suggestion. Rewinding within tracked history restores the earlier position. After skipping ahead, the tracker may wait for a legal move to establish the turn.
+
+When one or two squares remain unclear after visual retries, the tracker compares the visible squares with the last confirmed position and every legal next move. Only a unique match can advance tracking. Ambiguous frames still pause analysis.
