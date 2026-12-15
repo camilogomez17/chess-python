@@ -21,7 +21,7 @@ class MidgameTests(unittest.TestCase):
         tracker = Tracker(2, chess.BLACK)
         self.assertTrue(tracker.accept(layout(self.game)))
         report.assert_called_once()
-        self.assertFalse(tracker.board.castling_rights)
+        self.assertEqual(tracker.board.castling_rights, chess.BB_CORNERS)
         self.assertIsNone(tracker.board.ep_square)
         move = search(tracker.board, 2)[1]
         self.assertEqual(tracker.board.san(move), "Qh4#")
@@ -68,3 +68,29 @@ class MidgameTests(unittest.TestCase):
 
         samples = {"K": {tile(190, 255)}, "k": {tile(110, 0)}, ".": {tile(110, 110)}}
         self.assertEqual(recognize(samples, [tile(110, 255), tile(190, 0)]), "Kk")
+
+    def test_partial_castling_rights(self):
+        board = chess.Board("r3k3/8/8/8/8/8/8/4K2R w - - 0 1")
+        result = positions(layout(board), chess.WHITE)[0]
+        self.assertEqual(result.castling_xfen(), "Kq")
+        self.assertTrue(result.is_legal(chess.Move.from_uci("e1g1")))
+
+    def test_ep_both_sides(self):
+        for fen, capture in [
+            ("4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1", "e5d6"),
+            ("4k3/8/8/8/3Pp3/8/8/4K3 b - - 0 1", "e4d3"),
+        ]:
+            board = chess.Board(fen)
+            result = positions(layout(board), board.turn)[0]
+            self.assertIn(chess.Move.from_uci(capture), result.generate_legal_ep())
+            result.push_san("Kf1" if board.turn else "Kf8")
+            self.assertIsNone(result.ep_square)
+
+    def test_impossible_or_ambiguous_ep(self):
+        for fen in [
+            "4k3/8/8/3pPp2/8/8/8/4K3 w - - 0 1",
+            "4k3/3p4/8/3pP3/8/8/8/4K3 w - - 0 1",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - - 0 1",
+        ]:
+            board = chess.Board(fen)
+            self.assertIsNone(positions(layout(board), chess.WHITE)[0].ep_square)

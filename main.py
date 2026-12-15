@@ -122,19 +122,50 @@ class Analysis:
                 print(message, flush=True)
 
 
+def infer_ep(board):
+    """Return the only plausible target that allows a legal en passant capture."""
+    step = 8 if board.turn == chess.WHITE else -8
+    rank = 5 if board.turn == chess.WHITE else 2
+    targets = []
+    for file in range(8):
+        target = chess.square(file, rank)
+        origin, end = target + step, target - step
+        pawn = chess.Piece(chess.PAWN, not board.turn)
+        if (
+            board.piece_at(end) != pawn
+            or board.piece_at(origin)
+            or board.piece_at(target)
+        ):
+            continue
+        before = board.copy(stack=False)
+        before.turn = not board.turn
+        before.remove_piece_at(end)
+        before.set_piece_at(origin, pawn)
+        move = chess.Move(origin, end)
+        if before.is_valid() and before.is_legal(move):
+            before.push(move)
+            if before.has_legal_en_passant():
+                targets.append(target)
+    return targets[0] if len(targets) == 1 else None
+
+
 def positions(observed, turn=None):
-    """Generate legal turn hypotheses without inventing special move rights."""
+    """Reconstruct plausible rights only when joining without move history."""
     if len(observed) != 64 or observed.count("K") != 1 or observed.count("k") != 1:
         return []
     board = chess.Board(None)
     for square, label in zip(chess.SQUARES_180, observed):
         if label != ".":
             board.set_piece_at(square, chess.Piece.from_symbol(label))
+    board.castling_rights = chess.BB_CORNERS
+    board.castling_rights = board.clean_castling_rights()
     options = []
     for side in (chess.WHITE, chess.BLACK):
         board.turn = side
         if (turn is None or turn == side) and board.is_valid():
-            options.append(board.copy())
+            candidate = board.copy()
+            candidate.ep_square = infer_ep(candidate)
+            options.append(candidate)
     return options
 
 
@@ -262,16 +293,12 @@ class Tracker:
                 self.board = opening
                 self.paused = False
                 print(
-                    "Assuming opening",
+                    "Opening",
                     chess.Board().variation_san(opening.move_stack),
                     flush=True,
                 )
                 self.publish(opening, self.depth)
                 return True
-            print(
-                "Midgame estimate. Assuming no castling or en passant rights.",
-                flush=True,
-            )
             if len(choices) > 1:
                 self.pending = choices
                 print("Waiting for one legal move to determine the turn.", flush=True)

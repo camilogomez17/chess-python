@@ -28,7 +28,7 @@ The program scans the primary display for one visible board and never opens a se
 2. Open a later position using the same theme. Run `python main.py --turn white` or `python main.py --turn black` to get an immediate suggestion for the side to move. Use `--flipped` independently if Black is at the bottom.
 3. When joining after one or two half-moves, the tracker assumes the shortest matching standard opening and prints it. Repeated positions later in the game can look identical. An explicit `--turn` takes precedence. Otherwise the tracker waits for one legal move if both turns are possible. It then recommends a reply and keeps tracking. Advance one move at a time. Restart for an unrelated game.
 
-A visually plausible mistake can still be a legal position. Midgame capture assumes no castling or en passant rights and cannot recover draw history. For an exact position with turn and special rights, copy a full FEN from the replay and run
+A visually plausible mistake can still be a legal position. When joining midgame, kings and rooks on their original squares receive castling rights. En passant is enabled if exactly one plausible double pawn push permits a legal capture. Screenshots cannot confirm these rights or draw history. For an exact position with turn and special rights, copy a full FEN from the replay and run
 
 ```sh
 python main.py --fen 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2'
