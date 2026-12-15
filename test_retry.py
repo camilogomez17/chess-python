@@ -54,9 +54,9 @@ class RetryTests(unittest.TestCase):
             patch("builtins.print") as output,
             patch("monitor.retry_unclear", return_value=observed),
             patch("monitor.recognize", side_effect=[observed] * 17 + ["valid"] * 3),
+            self.assertRaises(KeyboardInterrupt),
         ):
-            with self.assertRaises(KeyboardInterrupt):
-                monitor_board(screen, "start", accept)
+            monitor_board(screen, "start", accept)
         messages = [call.args[0] for call in output.call_args_list]
         self.assertEqual(sum("f8" in msg for msg in messages), 1)
         self.assertEqual(sum("Tracking" in msg for msg in messages), 1)

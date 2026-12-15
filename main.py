@@ -1,11 +1,14 @@
 """Local chess training and replay analysis."""
 
 import argparse
+import logging
 import time
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 from threading import Event, Lock
 
 import chess
+
+logger = logging.getLogger(__name__)
 
 
 def layout(board):
@@ -111,8 +114,9 @@ class Analysis:
             message = recommendation(board, depth, stop)
         except CancelledError:
             return
-        except Exception as error:
-            message = f"Analysis failed. {error}"
+        except Exception:
+            logger.exception("Analysis failed")
+            return
         with self.lock:
             if not stop.is_set():
                 print(message, flush=True)

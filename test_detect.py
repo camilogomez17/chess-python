@@ -55,7 +55,7 @@ class DetectionTests(unittest.TestCase):
         rgb = bytearray(len(data) * 3)
         rgb[1::3] = data
         frame = SimpleNamespace(width=width, height=height, rgb=rgb)
-        region = locate(frame, dict(width=width, height=height, left=0, top=0))
+        region = locate(frame, {"width": width, "height": height, "left": 0, "top": 0})
         self.assertIsNotNone(region)
         for actual, expected in zip(region, (76, 278, 1000, 1202)):
             self.assertAlmostEqual(actual, expected, delta=2)

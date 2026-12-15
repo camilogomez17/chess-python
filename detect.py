@@ -1,5 +1,6 @@
 """Find repeated grid edges and verify alternating backgrounds."""
 
+from itertools import pairwise
 from statistics import median
 
 
@@ -7,7 +8,7 @@ def axes(lines, length):
     # Count long aligned edges, ignoring small changes from texture.
     votes = [0] * length
     for line in lines:
-        for i, (a, b) in enumerate(zip(line, line[1:]), 1):
+        for i, (a, b) in enumerate(pairwise(line), 1):
             if abs(a - b) >= 16:
                 votes[i] += 1
     peaks = []
