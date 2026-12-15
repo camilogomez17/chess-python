@@ -50,11 +50,11 @@ class Recommendations(unittest.TestCase):
         game.push_san("e5")
         tracker.accept(layout(game))
         report_mock.reset_mock()
-        for san in ("Nf3", "Nc6", "Bb5", "a6"):
+        for san in ("Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6"):
             game.push_san(san)
         tracker.accept(layout(game))
         report_mock.assert_not_called()
-        game.push_san("Ba4")
+        game.push_san("O-O")
         tracker.accept(layout(game))
         report_mock.assert_called_once()
         self.assertFalse(tracker.board.turn)

@@ -238,23 +238,67 @@ def positions(observed, turn=None):
 
 
 def opening_position(observed, turn=None):
-    """Estimate the shortest matching standard opening, respecting an explicit turn."""
+    """Find a short legal route to the visible pieces, bounded for screen polling."""
     board = chess.Board()
-    for first in board.legal_moves:
-        board.push(first)
-        if turn != chess.WHITE and layout(board) == observed:
-            return board
-        if turn != chess.BLACK:
-            reply = match_move(board, observed)
-            if reply is not None:
-                board.push(reply)
-                return board
-        board.pop()
+    target = chess.Board(None)
+    for square, label in zip(chess.SQUARES_180, observed, strict=True):
+        if label != ".":
+            target.set_piece_at(square, chess.Piece.from_symbol(label))
+
+    def missing(side):
+        return sum(
+            (
+                target.pieces_mask(kind, side) & ~board.pieces_mask(kind, side)
+            ).bit_count()
+            for kind in chess.PIECE_TYPES
+        )
+
+    # Castling cannot occur within either player's first three moves.
+    # Each move can therefore put at most one missing piece in place.
+    budget = 3500
+
+    def reach(remaining):
+        nonlocal budget
+        budget -= 1
+        if not remaining:
+            return board.copy() if layout(board) == observed else None
+        needed = missing(board.turn)
+        available = (remaining + 1) // 2
+        if needed > available or missing(not board.turn) > remaining // 2:
+            return None
+        for move in board.legal_moves:
+            if budget <= 0:
+                return None
+            if needed == available and target.piece_at(
+                move.to_square
+            ) != board.piece_at(move.from_square):
+                continue
+            board.push(move)
+            try:
+                result = reach(remaining - 1)
+                if result is not None:
+                    return result
+            finally:
+                board.pop()
+        return None
+
+    # Start at the minimum implied by piece placement, rather than trying
+    # every possible alternating history after a missed frame.
+    minimum = max(2 * missing(chess.WHITE) - 1, 2 * missing(chess.BLACK))
+    if not 1 <= minimum <= 6:
+        return None
+    for count in range(minimum, min(6, minimum + 2) + 1):
+        if turn is not None and turn != (count % 2 == 0):
+            continue
+        result = reach(count)
+        if result is not None:
+            return result
     return None
 
 
 class Tracker:
     def __init__(self, depth, turn=None, analysis=None):
+        self.waiting_announced = False
         self.marks = ()
         self.analysis = analysis
         self.publish = analysis.submit if analysis else report
@@ -354,6 +398,10 @@ class Tracker:
                     return True
                 self.pending = []
                 return self.accept(observed)
+            # Even a capture changes at least two squares. Do not discard
+            # the previous position over one fluctuating classification.
+            if sum(a != b for a, b in zip(observed, layout(self.pending[0]))) == 1:
+                return False
             for candidate in self.pending:
                 move = match_move(candidate, observed)
                 if move is not None:
@@ -372,26 +420,32 @@ class Tracker:
             choices = positions(observed, self.turn)
             if not choices:
                 return False
-            opening = opening_position(observed, self.turn)
+            hint = turn_after_highlight(choices[0], self.marks)
+            preferred = self.turn if self.turn is not None else hint
+            opening = opening_position(observed, preferred)
             if opening is not None:
+                self.waiting_announced = False
                 self.board = opening
                 self.paused = False
                 print(
-                    "Opening",
-                    chess.Board().variation_san(opening.move_stack),
+                    "Opening position recognized.",
                     flush=True,
                 )
                 self.publish(opening, self.depth)
                 return True
-            if len(choices) > 1:
-                hint = turn_after_highlight(choices[0], self.marks)
-                if hint is not None:
-                    choices = [choice for choice in choices if choice.turn == hint]
+            if len(choices) > 1 and hint is not None:
+                choices = [choice for choice in choices if choice.turn == hint]
             if len(choices) > 1:
                 self.pending = choices
-                print("Waiting for one legal move to determine the turn.", flush=True)
+                if not self.waiting_announced:
+                    print(
+                        "Turn unclear. Watching for a move or last-move highlights.",
+                        flush=True,
+                    )
+                    self.waiting_announced = True
                 return True
             self.board = choices[0]
+        self.waiting_announced = False
         self.paused = False
         self.publish(self.board, self.depth)
         return True

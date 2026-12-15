@@ -59,7 +59,7 @@ class CueTests(unittest.TestCase):
     @patch("main.report")
     def test_late_highlight(self, report):
         board = chess.Board()
-        for san in ("e4", "c5", "Nf3", "d6"):
+        for san in ("e4", "c5", "Nf3", "Nc6", "Bc4", "e6", "O-O", "d6"):
             board.push_san(san)
         tracker = Tracker(2)
         tracker.accept(layout(board))

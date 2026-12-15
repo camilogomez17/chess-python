@@ -28,11 +28,11 @@ class Improvements(unittest.TestCase):
     def test_second_jump_before_turn_known(self, report):
         tracker = Tracker(1)
         board = chess.Board()
-        for san in ("e4", "e5", "Nf3"):
+        for san in ("e4", "e5", "Nf3", "d6", "Bc4", "Be7", "O-O"):
             board.push_san(san)
         tracker.accept(layout(board))
         board.push_san("Nc6")
-        board.push_san("Bb5")
+        board.push_san("d3")
         tracker.accept(layout(board))
         report.assert_not_called()
         board.push_san("a6")

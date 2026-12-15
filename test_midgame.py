@@ -22,7 +22,7 @@ class MidgameTests(unittest.TestCase):
         self.assertTrue(tracker.accept(layout(self.game)))
         report.assert_called_once()
         self.assertEqual(tracker.board.castling_rights, chess.BB_CORNERS)
-        self.assertIsNone(tracker.board.ep_square)
+        self.assertFalse(tracker.board.has_legal_en_passant())
         move = search(tracker.board, 2)[1]
         self.assertEqual(tracker.board.san(move), "Qh4#")
         tracker.accept(layout(self.game))
@@ -31,9 +31,11 @@ class MidgameTests(unittest.TestCase):
     @patch("main.report")
     def test_infer_after_move(self, report):
         tracker = Tracker(2)
+        for san in ("Nc6", "e4", "d6", "d3"):
+            self.game.push_san(san)
         tracker.accept(layout(self.game))
         report.assert_not_called()
-        self.game.push_san("Nc6")
+        self.game.push_san("Nf6")
         self.assertTrue(tracker.accept(layout(self.game)))
         self.assertTrue(tracker.board.turn)
         report.assert_called_once()
